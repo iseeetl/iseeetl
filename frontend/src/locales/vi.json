@@ -449,7 +449,6 @@
   "「日付」を表示する": "Hiển thị 'Ngày'",
   "「タグ」を表示する": "Hiển thị 'Thẻ'",
   "「付加情報」を表示する": "Hiển thị 'Thông tin bổ sung'",
-  "「アクションボタン」を表示する": "Hiển thị 'Nút hành động'",
   "「流す」のアニメーションを行う": "Thực hiện hoạt ảnh 'Cuộn'",
   "流すスピード": "Tốc độ cuộn",
   "遅い": "Chậm",
@@ -881,6 +880,7 @@
     "notifications": "Cài đặt thông báo"
   },
   "timelineSettingDialog": {
+    "showActionButtons": "Hiện các nút trả lời, bày tỏ cảm xúc và thao tác khác",
     "speech": "Đọc thành tiếng",
     "displayItems": "Mục hiển thị"
   },

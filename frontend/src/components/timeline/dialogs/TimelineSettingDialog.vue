@@ -68,7 +68,13 @@
           :room-id="editingRoomId" :room-title="roomTitle" :tags="roomTags" :enabled="displaySupplement" v-model="aiPreference" />
         <label class="setting-choice" for="display_actionbutton">
           <input type="checkbox" id="display_actionbutton" v-model="displayActionButton" />
-          <span>{{ $t('「アクションボタン」を表示する') }}</span>
+          <span>
+            {{ $t('timelineSettingDialog.showActionButtons') }}
+            <span class="action-button-examples" aria-hidden="true">
+              <UiIcon class="reply-example" name="reply" :size="18" />
+              <UiIcon name="add_reaction" :size="18" />
+            </span>
+          </span>
         </label>
         <label
           v-if="canManageFloor"
@@ -124,6 +130,7 @@ import { normalizeUpdatePreference } from '@/features/timeline/updateNotices';
 import AIVisibilitySettings from '@/components/timeline/inputs/AIVisibilitySettings.vue';
 import { normalizeAIVisibility } from '@/features/timeline/aiVisibility';
 import { canManageFloor } from '@/utils/floorPermissions';
+import UiIcon from '@/components/ui/UiIcon.vue';
 import BaseEditDialog from '@/components/common/BaseEditDialog.vue';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
 
@@ -132,6 +139,7 @@ export default {
   emits: ['close', 'success'],
   name: 'TimelineSettingDialog',
   components: {
+    UiIcon,
     AIVisibilitySettings,
     UpdateNoticeSettings,
     BaseEditDialog,
@@ -374,6 +382,14 @@ export default {
 }
 .setting-choice span {
   min-width: 0;
+}
+.action-button-examples {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 4px;
+}
+.reply-example {
+  transform: scaleX(-1);
 }
 .animation-speed-group {
   display: flex;

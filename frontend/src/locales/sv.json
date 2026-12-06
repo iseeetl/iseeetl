@@ -449,7 +449,6 @@
   "「日付」を表示する": "Visa 'Datum'",
   "「タグ」を表示する": "Visa 'Tagg'",
   "「付加情報」を表示する": "Visa 'Ytterligare information'",
-  "「アクションボタン」を表示する": "Visa 'Åtgärdsknapp'",
   "「流す」のアニメーションを行う": "Utför 'Rullningsanimation'",
   "流すスピード": "Rullningshastighet",
   "遅い": "Långsam",
@@ -881,6 +880,7 @@
     "notifications": "Aviseringsinställningar"
   },
   "timelineSettingDialog": {
+    "showActionButtons": "Visa knappar för svar, reaktioner och andra åtgärder",
     "speech": "Uppläsning",
     "displayItems": "Visningsobjekt"
   },

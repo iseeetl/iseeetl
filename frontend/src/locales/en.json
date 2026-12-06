@@ -450,7 +450,6 @@
   "「日付」を表示する": "Display 'Date'",
   "「タグ」を表示する": "Display 'Tag'",
   "「付加情報」を表示する": "Display 'Additional Information'",
-  "「アクションボタン」を表示する": "Display 'Action Button'",
   "「流す」のアニメーションを行う": "Perform 'Scroll' Animation",
   "流すスピード": "Scrolling Speed",
   "遅い": "Slow",
@@ -882,6 +881,7 @@
     "notifications": "Notification settings"
   },
   "timelineSettingDialog": {
+    "showActionButtons": "Show buttons for replies, reactions, and other actions",
     "speech": "Text to speech",
     "displayItems": "Display items"
   },

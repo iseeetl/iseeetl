@@ -449,7 +449,6 @@
   "「日付」を表示する": "Mostrar 'Fecha'",
   "「タグ」を表示する": "Mostrar 'Etiqueta'",
   "「付加情報」を表示する": "Mostrar 'Información adicional'",
-  "「アクションボタン」を表示する": "Mostrar 'Botón de acción'",
   "「流す」のアニメーションを行う": "Realizar animación de 'Desplazamiento'",
   "流すスピード": "Velocidad de desplazamiento",
   "遅い": "Lento",
@@ -881,6 +880,7 @@
     "notifications": "Configuración de notificaciones"
   },
   "timelineSettingDialog": {
+    "showActionButtons": "Mostrar botones para responder, reaccionar y otras acciones",
     "speech": "Lectura en voz alta",
     "displayItems": "Elementos visibles"
   },

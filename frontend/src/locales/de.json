@@ -449,7 +449,6 @@
   "「日付」を表示する": "„Datum“ anzeigen",
   "「タグ」を表示する": "„Tag“ anzeigen",
   "「付加情報」を表示する": "„Zusätzliche Informationen“ anzeigen",
-  "「アクションボタン」を表示する": "„Aktionsschaltfläche“ anzeigen",
   "「流す」のアニメーションを行う": "Animation für „Scrollen“ ausführen",
   "流すスピード": "Scrollgeschwindigkeit",
   "遅い": "Langsam",
@@ -881,6 +880,7 @@
     "notifications": "Benachrichtigungseinstellungen"
   },
   "timelineSettingDialog": {
+    "showActionButtons": "Schaltflächen für Antworten, Reaktionen und weitere Aktionen anzeigen",
     "speech": "Vorlesen",
     "displayItems": "Angezeigte Elemente"
   },
