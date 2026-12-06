@@ -71,6 +71,7 @@
 </template>
 <script>
 import api from '@/api/activity';
+import { showSnackbar } from '@/utils/snackbar';
 import UiDialog from '@/components/ui/UiDialog.vue';
 import UiButton from '@/components/ui/UiButton.vue';
 import ActivityTarget from './ActivityTarget.vue';
@@ -216,6 +217,7 @@ export default {
       const generation = this.generation;
       try { await api.subscribe(this.roomId, postId, enabled); if (generation !== this.generation) return;
         this.subscribedIds = enabled ? [...new Set([...this.subscribedIds, postId])] : this.subscribedIds.filter(id => id !== postId);
+        showSnackbar(this.$store, this.$t(enabled ? 'activity.followed' : 'activity.unfollowed'));
       } catch { if (generation === this.generation) { this.error = this.$t('activity.saveFailed'); this.opened = true; } }
     },
     exactTargetVisible(entry, latestPost) {
