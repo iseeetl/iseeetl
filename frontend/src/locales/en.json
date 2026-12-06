@@ -576,6 +576,7 @@
   "動画データを添付する": "Attach video data",
   "音データを添付する": "Attach audio data",
   "字幕データのサイズは2MB以下": "Subtitle data must be 2MB or less",
+  "タグ更新にはログインが必要です": "Sign in to update tags",
   "この投稿のタグをコピー": "Copy tags from this post",
   "この返信のタグをコピー": "Copy tags from this reply",
   "貼り付け": "Paste",
