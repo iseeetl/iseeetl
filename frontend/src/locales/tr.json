@@ -449,7 +449,6 @@
   "「日付」を表示する": "'Tarih' göster",
   "「タグ」を表示する": "'Etiket' göster",
   "「付加情報」を表示する": "'Ek Bilgileri' göster",
-  "「アクションボタン」を表示する": "'Eylem Düğmesini' göster",
   "「流す」のアニメーションを行う": "'Kaydırma' animasyonunu uygula",
   "流すスピード": "Kaydırma Hızı",
   "遅い": "Yavaş",
@@ -881,6 +880,7 @@
     "notifications": "Bildirim ayarları"
   },
   "timelineSettingDialog": {
+    "showActionButtons": "Yanıt, tepki ve diğer işlemler için düğmeleri göster",
     "speech": "Sesli okuma",
     "displayItems": "Görüntülenen öğeler"
   },
