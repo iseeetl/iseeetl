@@ -251,7 +251,7 @@ describe('返信の表示と操作', () => {
   it('コピー可能な返信タグがあればコピーボタンを表示する', () => {
     const wrapper = createWrapper();
 
-    expect(wrapper.find('[data-testid="timeline-reply-tag-copy-button"]').exists()).to.equal(true);
+    expect(wrapper.get('[data-testid="timeline-reply-tag-copy-button"]').attributes('aria-label')).to.equal('この返信のタグをコピー');
     wrapper.unmount();
   });
 
