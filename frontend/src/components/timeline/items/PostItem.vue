@@ -215,7 +215,7 @@
           </UiTooltip>
 
           <TimelineSourceLanguageEdit :item="post" :post-id="post._id"  :read-only="readOnly" />
-        <UiTooltip v-if="canEditTag(post.user)" :text="$t('タグ更新')">
+          <UiTooltip v-if="canEditTag(post.user)" :text="$t('タグ更新')">
             <UiButton
               appearance="text"
               tone="neutral"
@@ -228,6 +228,8 @@
               <UiIcon name="tag" :size="20" />
             </UiButton>
           </UiTooltip>
+
+          <GuestTagUpdateHint v-else-if="$store.getters.userId === null && tags?.length" />
 
           <UiTooltip v-if="hasCopyableTags(post)" ref="tagCopyTooltip" :text="$t('この投稿のタグをコピー')">
             <UiButton
@@ -327,6 +329,7 @@ import TimelineAudioPlayer from '@/components/timeline/TimelineAudioPlayer.vue';
 import TimelineText from '@/components/timeline/TimelineText.vue';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
 import UiButton from '@/components/ui/UiButton.vue';
+import GuestTagUpdateHint from '@/components/timeline/items/GuestTagUpdateHint.vue';
 import TagCopyIcon from '@/components/timeline/items/TagCopyIcon.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 import UiTooltip from '@/components/ui/UiTooltip.vue';
@@ -359,6 +362,7 @@ export default {
     TimelineText,
     UiAvatar,
     UiButton,
+    GuestTagUpdateHint,
     TagCopyIcon,
     UiIcon,
     UiTooltip,

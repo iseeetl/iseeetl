@@ -248,6 +248,17 @@ describe('返信の表示と操作', () => {
     wrapper.unmount();
   });
 
+  it('ゲストにはタグ更新のログイン案内と、使えるコピー操作を表示する', async () => {
+    const wrapper = createWrapper({ store: createStoreMock({ getters: { userId: null } }) });
+    expect(wrapper.findComponent({ name: 'GuestTagUpdateHint' }).exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="timeline-reply-tag-button"]').exists()).to.equal(false);
+    expect(wrapper.find('[data-testid="timeline-reply-tag-copy-button"]').exists()).to.equal(true);
+    await wrapper.setProps({ tags: [] });
+    expect(wrapper.findComponent({ name: 'GuestTagUpdateHint' }).exists()).to.equal(false);
+    expect(wrapper.find('[data-testid="timeline-reply-tag-copy-button"]').exists()).to.equal(false);
+    wrapper.unmount();
+  });
+
   it('コピー可能な返信タグがあればコピーボタンを表示する', () => {
     const wrapper = createWrapper();
 
