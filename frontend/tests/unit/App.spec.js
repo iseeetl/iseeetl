@@ -161,8 +161,13 @@ describe('アプリ全体の表示と操作（App）', () => {
 
     expect(button.element.tagName).to.equal('BUTTON');
     await button.trigger('click');
+    expect(button.attributes('aria-expanded')).to.equal('true');
+    expect(wrapper.vm.profileDialogVisible).to.equal(false);
+    expect(wrapper.get('[data-testid="account-logout"]').isVisible()).to.equal(true);
+    await wrapper.get('[data-testid="account-profile"]').trigger('click');
 
     expect(wrapper.vm.profileDialogVisible).to.equal(true);
+    expect(button.attributes('aria-expanded')).to.equal('false');
   });
 
   it('プロフィールのclose・successイベントでダイアログを閉じる', async () => {

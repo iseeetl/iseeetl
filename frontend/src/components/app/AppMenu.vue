@@ -287,6 +287,7 @@
 </template>
 
 <script>
+import { logoutToFloor } from '@/features/profile/logoutToFloor';
 import { mapState } from 'vuex';
 import UiButton from '@/components/ui/UiButton.vue';
 import UiDrawer from '@/components/ui/UiDrawer.vue';
@@ -338,11 +339,7 @@ export default {
       this.logoutPending = true;
       this.logoutError = false;
       try {
-        const result = await this.$store.dispatch('doLogout');
-        if (result === null) return;
-        this.closeAppMenu();
-        this.$store.dispatch('doShowSnackbar', { message: this.$t('ログアウトしました') });
-        if (this.$route.name !== 'Floor') await this.$router.push({ name: 'Floor' });
+        await logoutToFloor(this, this.closeAppMenu);
       } catch {
         this.logoutError = true;
       } finally { this.logoutPending = false; }
