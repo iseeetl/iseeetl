@@ -30,6 +30,7 @@ Node.js、npm、MongoDB、FFmpeg／ffprobeを使用します。バージョン�
 ## ドキュメント
 
 - [操作マニュアル](docs/manual/README.md)
+- [右上のユーザーアイコンからログアウトする](docs/spec/frontend/screens/Profile.md#ログアウト)
 - [投稿のリンクをコピーして開く](docs/spec/frontend/screens/TimeLinePostDetail.md)
 - [仕様](docs/spec/README.md)
 - [テスト・検証手順](docs/testing/README.md)

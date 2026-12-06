@@ -9,14 +9,17 @@
           <span> TimeLine </span>
         </a>
 
-        <div class="avatar-content" v-if="userIsLogin">
+        <div v-if="userIsLogin" ref="accountActions" class="avatar-content account-actions"
+          @focusout="onAccountFocusOut" @keydown.esc="dismissAccountMenu">
           <UiButton
             class="profile-button"
             ref="profileButton"
             data-testid="app-profile-button"
             icon-only
-            :aria-label="$t('プロフィール')"
-            @click="showProfileDialog"
+            :aria-label="$t('アカウントメニュー')"
+            :aria-expanded="accountMenuOpen"
+            aria-controls="account-actions-panel"
+            @click="toggleAccountMenu"
           >
             <UiAvatar v-if="typeof userImageName === 'undefined' || userImageName === null">
               <UiIcon name="person" :size="32" />
@@ -29,6 +32,16 @@
               />
             </UiAvatar>
           </UiButton>
+          <div v-show="accountMenuOpen" id="account-actions-panel" class="account-actions__panel"
+            role="group" :aria-label="$t('アカウントメニュー')">
+            <button type="button" data-testid="account-profile" :disabled="logoutPending" @click="selectAccountProfile">
+              <UiIcon name="person" :size="20" />{{ $t('プロフィール') }}
+            </button>
+            <button type="button" data-testid="account-logout" :disabled="logoutPending" @click="selectAccountLogout">
+              <UiIcon name="exit_to_app" :size="20" />{{ $t('ログアウト') }}
+            </button>
+            <p v-if="logoutError" role="alert">{{ $t('ネットワーク接続を確認してから、再試行してください。') }}</p>
+          </div>
         </div>
         <div class="avatar-content" v-else-if="$store.getters.guestId">
           <UiButton
@@ -91,6 +104,7 @@
 import { mapState } from 'vuex';
 import { isCrawlerUserAgent, normalizeSupportedLocale, resolveBrowserLocale } from '@/utils/locale.js';
 import { updateDocumentTitle } from '@/router.js';
+import { logoutToFloor } from '@/features/profile/logoutToFloor';
 import AppMenu from '@/components/app/AppMenu.vue';
 import GuestProfileDialog from '@/components/app/GuestProfileDialog.vue';
 import HelpDialog from '@/components/help/HelpDialog.vue';
@@ -133,6 +147,9 @@ export default {
   data() {
     return {
       menuVisible: false,
+      accountMenuOpen: false,
+      logoutPending: false,
+      logoutError: false,
 
       profileDialogVisible: false,
       profilePendingRouteName: null,
@@ -175,10 +192,12 @@ export default {
     window.addEventListener('pagehide', this.handlePageHide);
     window.addEventListener('pageshow', this.handlePageShow);
     document.addEventListener('keydown', this.handleGlobalHelpShortcut);
+    document.addEventListener('pointerdown', this.onAccountPointerDown, true);
   },
   beforeUnmount() {
     this.endProfileAnalytics(false);
     document.removeEventListener('keydown', this.handleGlobalHelpShortcut);
+    document.removeEventListener('pointerdown', this.onAccountPointerDown, true);
     window.removeEventListener('load', this.setFillHeight);
     window.removeEventListener('resize', this.setFillHeight);
     window.removeEventListener('pagehide', this.handlePageHide);
@@ -187,6 +206,7 @@ export default {
   watch: {
     userIsLogin(isLogin) {
       if (!isLogin) {
+        this.accountMenuOpen = false;
         this.passwordChangeOrigin = null;
         this.profileDialogVisible = false;
         this.profilePendingRouteName = null;
@@ -194,6 +214,7 @@ export default {
       }
     },
     '$route.fullPath'() {
+      this.accountMenuOpen = false;
       if (
         this.$route.name !== 'ChangePassword' &&
         !(this.$route.name === 'SendResetPasswordLink' && this.$route.query.from === 'ChangePassword')
@@ -272,6 +293,7 @@ export default {
     },
 
     closeNavigationUi() {
+      this.accountMenuOpen = false;
       this.menuVisible = false;
     },
     handleAppTitleClick(event) {
@@ -285,6 +307,42 @@ export default {
     handlePageShow() {
       this.setFillHeight();
       resetPlannedPageLeave();
+    },
+    toggleAccountMenu() {
+      this.logoutError = false;
+      this.accountMenuOpen = !this.accountMenuOpen;
+    },
+    onAccountPointerDown(event) {
+      if (this.accountMenuOpen && !this.$refs.accountActions?.contains(event.target)) this.accountMenuOpen = false;
+    },
+    onAccountFocusOut(event) {
+      if (event.relatedTarget && !this.$refs.accountActions?.contains(event.relatedTarget)) this.accountMenuOpen = false;
+    },
+    dismissAccountMenu(event) {
+      if (!this.accountMenuOpen) return;
+      event.stopPropagation();
+      this.accountMenuOpen = false;
+      this.$refs.profileButton?.$el?.focus();
+    },
+    selectAccountProfile() {
+      this.accountMenuOpen = false;
+      this.$refs.profileButton?.$el?.focus();
+      this.showProfileDialog();
+    },
+    async selectAccountLogout() {
+      if (this.logoutPending) return;
+      this.logoutPending = true;
+      this.logoutError = false;
+      try {
+        await logoutToFloor(this, () => { this.accountMenuOpen = false; });
+      } catch {
+        this.logoutError = true;
+        if (!this.accountMenuOpen) {
+          this.$store.dispatch('doShowSnackbar', { message: this.$t('ネットワーク接続を確認してから、再試行してください。'), role: 'alert' });
+        }
+      } finally {
+        this.logoutPending = false;
+      }
     },
     showProfileDialog() {
       if (this.userIsLogin) {
@@ -418,6 +476,7 @@ export default {
       const target = event && event.target ? event.target : document.activeElement;
       return (
         this.menuVisible ||
+        this.accountMenuOpen ||
         this.profileDialogVisible ||
         this.guestProfileDialogVisible ||
         this.helpDialogVisible ||
@@ -479,6 +538,47 @@ header {
 }
 .avatar-content {
   margin-inline-start: auto;
+}
+.account-actions {
+  position: relative;
+}
+.account-actions__panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  inset-inline-end: 4px;
+  width: max-content;
+  min-width: 11rem;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  color: #18212c;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-shadow: 0 3px 12px #0003;
+}
+.account-actions__panel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.account-actions__panel button:hover,
+.account-actions__panel button:focus-visible {
+  background: #eef2fa;
+}
+.account-actions__panel p {
+  max-width: 18rem;
+  margin: 6px;
 }
 .profile-button,
 .guest-profile-button {

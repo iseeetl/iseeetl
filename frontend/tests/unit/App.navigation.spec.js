@@ -58,6 +58,7 @@ const factory = async (initial = '/floor/f1?search=sample') => {
 
 const startPasswordChange = async (wrapper) => {
   await wrapper.get('[data-testid="app-profile-button"]').trigger('click');
+  await wrapper.get('[data-testid="account-profile"]').trigger('click');
   await wrapper.get('[data-testid="change-password"]').trigger('click');
   await flushPromises();
 };
