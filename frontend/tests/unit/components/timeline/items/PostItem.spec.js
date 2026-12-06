@@ -1,5 +1,7 @@
 import { expect } from 'vitest';
 import { reactive } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import publicRoutes from '@/routes/public';
 import { shallowMount } from '../../../helpers/testUtils';
 import PostItem from '@/components/timeline/items/PostItem.vue';
 import TimelineAudioPlayer from '@/components/timeline/TimelineAudioPlayer.vue';
@@ -98,6 +100,14 @@ const createWrapper = (overrides = {}) =>
   });
 
 describe('投稿の表示と操作', () => {
+  it('投稿の共有リンクを閲覧中のオリジンと投稿詳細のパスで生成する', () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: publicRoutes });
+    const wrapper = createWrapper({ mocks: { $router: router } });
+    const link = wrapper.vm.getPostLink(wrapper.props('post'));
+    expect(link).to.equal(window.location.origin + '/floor/floor-1/room/room-1/post/post-1');
+    wrapper.unmount();
+  });
+
   it('一覧にサムネイルと800pxプレビューを渡す', async () => {
     const wrapper = createWrapper();
     await wrapper.setProps({ post: { ...wrapper.props('post'), image_name: 'full.png', image_thumbnail_name: 'thumb.png' } });

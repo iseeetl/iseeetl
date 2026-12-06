@@ -586,10 +586,12 @@ export default {
     },
 
     getPostLink(post) {
-      const baseUrl = API_BASE_URL || '';
-      const postUrl =
-        baseUrl + '/floor/' + this.$store.getters.floorId + '/room/' + this.$store.getters.roomId + '/post/' + post._id;
-      return postUrl;
+      const { floorId, roomId } = this.$store.getters;
+      const { href } = this.$router.resolve({
+        name: 'TimeLinePostDetail',
+        params: { floor_id: floorId, room_id: roomId, post_id: post._id },
+      });
+      return new URL(href, window.location.origin).href;
     },
 
     async copyPostLink(post, event) {
