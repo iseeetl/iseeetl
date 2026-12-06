@@ -46,16 +46,20 @@
         </UiButton>
       </UiTooltip>
 
-      <UiTooltip ref="soundTagButtonTooltip" :text="$t('音を鳴らすタグを選択する')">
+      <UiTooltip ref="soundTagButtonTooltip" :text="$t('通知音を鳴らすタグを選ぶ')">
         <UiButton
           appearance="filled"
           tone="primary"
           iconOnly
-          :aria-label="$t('音を鳴らすタグを選択する')"
+          :aria-label="$t('通知音を鳴らすタグを選ぶ')"
           data-testid="timeline-sound-tag-button"
           @click="$emit('showSoundTagDialog', $event)"
         >
-          <UiIcon name="notifications" />
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5.5 3 3.7 15m6.5-12L8.4 15M2 7h10M1.3 11.2h10"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path fill="currentColor" d="M16 3h2c0 2.4 4.5 3.2 4.5 6.6 0 1.2-.4 2.3-1.2 3.3.2-3-1.7-3.8-3.3-4.6v9.8c0 2.3-2.2 4-4.6 4-2 0-3.4-1.1-3.4-2.7 0-2.1 2.2-3.9 4.7-3.9.5 0 1 .1 1.3.2z" />
+          </svg>
         </UiButton>
       </UiTooltip>
 
