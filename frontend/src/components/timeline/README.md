@@ -1,5 +1,7 @@
 # タイムラインの編集UI
 
+投稿・返信にある荷札が2枚重なったボタンで、その項目のタグをコピーできます。投稿・返信のタグ欄で「貼り付け」を選びます。[タグのコピーと貼り付けの仕様](../../../../docs/spec/frontend/tag-copy-paste.md)
+
 投稿の「投稿のリンク」から、同じ投稿を開くためのURLをコピーできます。生成方法と入室条件は[投稿詳細の仕様](../../../../docs/spec/frontend/screens/TimeLinePostDetail.md)を参照してください。
 
 `SourceLanguageField.vue` は投稿・返信・付加情報の本文言語を選ぶ共通フィールドです。`modelValue` と `update:modelValue` で選択言語を渡し、`controlId` でラベル・説明とネイティブselectを関連付けます。nullは言語不明を示します。画面言語は変更しません。選択欄は既存の入力欄と同じ白背景・濃色文字・フォーカス色を使用します。

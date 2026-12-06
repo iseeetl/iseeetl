@@ -232,18 +232,17 @@
             </UiButton>
           </UiTooltip>
 
-          <UiTooltip v-if="hasCopyableTags(reply)" :text="$t('タグのコピー')">
+          <UiTooltip v-if="hasCopyableTags(reply)" ref="tagCopyTooltip" :text="$t('この返信のタグをコピー')">
             <UiButton
               appearance="text"
               tone="neutral"
               density="dense"
               iconOnly
-              :aria-label="$t('タグのコピー')"
-              :title="$t('タグのコピー')"
+              :aria-label="$t('この返信のタグをコピー')"
               data-testid="timeline-reply-tag-copy-button"
               @click.stop="copyTagsFromReply(reply)"
             >
-              <UiIcon name="content_copy" :size="20" />
+              <TagCopyIcon />
             </UiButton>
           </UiTooltip>
 
@@ -310,6 +309,7 @@ import TimelineAudioPlayer from '@/components/timeline/TimelineAudioPlayer.vue';
 import TimelineText from '@/components/timeline/TimelineText.vue';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
 import UiButton from '@/components/ui/UiButton.vue';
+import TagCopyIcon from '@/components/timeline/items/TagCopyIcon.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 import UiTooltip from '@/components/ui/UiTooltip.vue';
 import { showSnackbar } from '@/utils/snackbar';
@@ -339,6 +339,7 @@ export default {
     TimelineText,
     UiAvatar,
     UiButton,
+    TagCopyIcon,
     UiIcon,
     UiTooltip,
   },
@@ -525,6 +526,7 @@ export default {
       const tagIds = this.getCopyableTagIds(reply);
       if (tagIds.length === 0) return;
       this.$store.dispatch('doSetTagClipboardList', { list: tagIds });
+      this.$refs.tagCopyTooltip?.hideTooltip();
       this.setSnackbar(this.$t('タグをコピーしました'), 'status');
     },
 

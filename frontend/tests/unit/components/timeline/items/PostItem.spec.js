@@ -305,7 +305,7 @@ describe('投稿の表示と操作', () => {
   it('コピー可能な投稿タグがあればコピーボタンを表示する', () => {
     const wrapper = createWrapper();
 
-    expect(wrapper.find('[data-testid="timeline-post-tag-copy-button"]').exists()).to.equal(true);
+    expect(wrapper.get('[data-testid="timeline-post-tag-copy-button"]').attributes('aria-label')).to.equal('この投稿のタグをコピー');
     wrapper.unmount();
   });
 
