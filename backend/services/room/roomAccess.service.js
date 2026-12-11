@@ -7,6 +7,7 @@ const RoomMember = require('../../models/RoomMember');
 const KickedUser = require('../../models/KickedUser');
 const { findActiveUser, findActiveRoom, findActiveFloor } = require('../_shared/activeResource');
 
+const privateRoom = require('./privateRoom.service');
 const DEFAULT_ROOM_ACCESS_ERRORS = {
   user: { code: 'INVALID_PARAMS' },
   room: { code: 'INVALID_PARAMS' },
@@ -34,7 +35,7 @@ function buildRoomAccessErrors(customErrors = {}) {
 async function ensureRoomContext(roomId, { errors, roomSelect, floorSelect } = {}) {
   const normalized = buildRoomAccessErrors(errors);
   const room = await findActiveRoom(roomId, {
-    select: roomSelect || '_id floor member_only title',
+    select: roomSelect || '_id floor member_only private_room title',
     error: normalized.room,
   });
   const floor = await findActiveFloor(room.floor, {
@@ -69,6 +70,7 @@ async function filterAuthorizedRoomUserIds(userIds, roomId) {
   if (!activeUsers.size) return [];
 
   const activeUserIds = Array.from(activeUsers.keys());
+  const acl = room.private_room ? await privateRoom.read(roomId) : null;
   const [kickedUsers, floorMembers, roomMembers] = await Promise.all([
     KickedUser.find({ floor: floor._id, user: { $in: activeUserIds } }).select('user'),
     FloorMember.find({ floor: floor._id, user: { $in: activeUserIds } }).select('user'),
@@ -82,6 +84,7 @@ async function filterAuthorizedRoomUserIds(userIds, roomId) {
   return normalizedUserIds.filter((userId) => {
     const user = activeUsers.get(userId);
     if (!user) return false;
+    if (room.private_room) return !kickedUserIds.has(userId) && privateRoom.canEnter(acl, userId, user.role);
     return hasRoomPermission({
       userId,
       userRole: user.role,
@@ -99,7 +102,7 @@ async function filterAuthorizedRoomUserIds(userIds, roomId) {
 // 認可に失敗するとAppErrorを投げ、成功するとユーザ・ルーム・フロアと所属データを返す。
 async function authorizeRoomAccess(decodedUserId, decodedUserRole, roomId, options = {}) {
   const errors = buildRoomAccessErrors(options.errors);
-  const roomSelect = options.roomSelect || '_id floor member_only title';
+  const roomSelect = options.roomSelect || '_id floor member_only private_room title';
   const floorSelect = options.floorSelect || '_id user title target_langs';
 
   const userPromise = findActiveUser(decodedUserId, { select: '_id username', error: errors.user });
@@ -116,6 +119,13 @@ async function authorizeRoomAccess(decodedUserId, decodedUserRole, roomId, optio
   const kickedUser = await KickedUser.findOne({ user: decodedUserId, floor: foundFloor._id }).select('_id');
   if (kickedUser !== null) {
     throw new AppError({ code: errors.kicked.code });
+  }
+
+  if (foundRoom.private_room) {
+    const acl = await privateRoom.read(roomId);
+    if (!privateRoom.canEnter(acl, decodedUserId, decodedUserRole)) throw new AppError({ code: errors.permission.code });
+    return { foundUser, foundRoom, foundFloor, foundFloorMember: null,
+      foundRoomMember: { user: decodedUserId, room: roomId } };
   }
 
   const [foundFloorMember, foundRoomMember] = await Promise.all([

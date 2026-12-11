@@ -335,7 +335,7 @@ describe('ルームのサービス', () => {
       await roomService.updateRoomDisplayHidden(body, jwt);
 
       expect(Room.updateMany).toHaveBeenCalledWith(
-        { floor: 'f1', delete_flg: false },
+        { floor: 'f1', delete_flg: false, private_room: { $ne: true } },
         { room_display_hidden: true },
         expect.any(Object)
       );
@@ -518,7 +518,7 @@ describe('ルームのサービス', () => {
       await roomService.managementUpdate(body, adminJwt);
 
       expect(Room.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: 'r1', delete_flg: false },
+        { _id: 'r1', delete_flg: false, private_room: { $ne: true } },
         expect.objectContaining({
           lang: 'he',
           notification: true,
@@ -559,7 +559,7 @@ describe('ルームのサービス', () => {
       );
 
       expect(Room.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: 'r1', delete_flg: false },
+        { _id: 'r1', delete_flg: false, private_room: { $ne: true } },
         expect.not.objectContaining({ delete_flg: expect.anything() }),
         expect.objectContaining({ new: true, runValidators: true })
       );
@@ -572,7 +572,7 @@ describe('ルームのサービス', () => {
       await roomService.managementUpdate(body, adminJwt);
 
       expect(Room.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: 'r1', delete_flg: false },
+        { _id: 'r1', delete_flg: false, private_room: { $ne: true } },
         expect.objectContaining({ translations: foundRoom.translations }),
         expect.objectContaining({ new: true })
       );

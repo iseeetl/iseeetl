@@ -9,7 +9,7 @@ const mockIsGoogleTranslateEnabled = jest.fn(() => true);
 jest.mock('../../../../models/FloorMember', () => ({ findOne: jest.fn() }));
 jest.mock('../../../../models/Room', () => ({
   create: jest.fn(),
-  findByIdAndUpdate: jest.fn(),
+  findOneAndUpdate: jest.fn(),
 }));
 jest.mock('../../../../services/translation.service', () => ({
   translateTitleAndDescription: jest.fn(),
@@ -145,7 +145,7 @@ describe('ルーム作成失敗時の後処理', () => {
       },
       floor: { _id: 'floor-1', user: 'user-1', target_langs: ['en'] },
     });
-    Room.findByIdAndUpdate.mockReturnValue({
+    Room.findOneAndUpdate.mockReturnValue({
       populate: jest.fn().mockResolvedValue({ _id: 'room-1', image_name: null }),
     });
 
@@ -165,7 +165,7 @@ describe('ルーム作成失敗時の後処理', () => {
       { user_id: 'user-1', user_role: 'Administrator' }
     );
 
-    const update = Room.findByIdAndUpdate.mock.calls[0][1];
+    const update = Room.findOneAndUpdate.mock.calls[0][1];
     expect(update).not.toHaveProperty('translations');
     expect(translationService.translateTitleAndDescription).not.toHaveBeenCalled();
   });

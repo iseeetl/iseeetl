@@ -30,6 +30,7 @@ const managementSetDeleteState = (payload) =>
   apiClient.post('/api/room/management/delete-state', payload);
 
 export default {
+  privateAction: payload => apiClient.post('/api/room/private', payload),
   list,
   detail,
   create,

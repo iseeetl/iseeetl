@@ -155,7 +155,8 @@
                   <UiIcon name="drag_indicator" />
                 </UiButton>
               </UiTooltip>
-              <router-link
+              <component
+                :is="room.private_room && !room.private_access ? 'div' : 'router-link'"
                 :id="room._id"
                 class="room-link"
                 :to="{ path: `/floor/${$route.params.floor_id}/room/${room._id}` }"
@@ -176,7 +177,10 @@
                     </div>
 
                     <div class="room-status-chip member-only" v-if="room.member_only">
-                      {{ $t('メンバー限定') }}
+                      {{ room.private_room ? $t('privateRooms.private') : $t('メンバー限定') }}
+                    </div>
+                    <div v-if="room.private_room && (room.private_pending || room.private_paused || !room.private_access)" class="room-status-chip">
+                      {{ $t(room.private_paused ? 'privateRooms.paused' : room.private_pending ? 'privateRooms.pending' : room.invited ? 'privateRooms.invited' : 'privateRooms.outside') }}
                     </div>
 
                     <div class="room-status-chip guest-reaction-only" v-if="room.guest_reaction_only">
@@ -241,11 +245,12 @@
                     </div>
                   </div>
                 </div>
-              </router-link>
+              </component>
             </div>
-            <div class="room-action" v-if="canManageFloor || canListRoomMembers(room)">
+            <div class="room-action" v-if="room.private_room || canManageFloor || canListRoomMembers(room)">
+              <PrivateRoomControls v-if="room.private_room" :room="room" :floor-admin="canManageFloor" @refresh="fetchRoomList()" />
               <UiButton
-                v-if="canManageFloor"
+                v-if="canManageFloor && (!room.private_room || isAdmin)"
                 appearance="filled"
                 tone="danger"
                 :class="'delete-room-button-' + room._id"
@@ -255,7 +260,7 @@
               </UiButton>
 
               <UiButton
-                v-if="canManageFloor"
+                v-if="manageRoom(room)"
                 appearance="filled"
                 tone="success"
                 :class="'roomtag-button-' + room._id"
@@ -266,7 +271,7 @@
               </UiButton>
 
               <UiButton
-                v-if="canManageFloor"
+                v-if="canManageFloor && (!room.private_room || isAdmin)"
                 appearance="filled"
                 tone="success"
                 :data-testid="'room-ai-analysis-settings-button-' + room._id"
@@ -276,7 +281,7 @@
               </UiButton>
 
               <UiButton
-                v-if="canManageFloor"
+                v-if="manageRoom(room)"
                 appearance="filled"
                 tone="success"
                 :class="'roo-mt-button-' + room._id"
@@ -307,7 +312,7 @@
               </UiButton>
 
               <UiButton
-                v-if="canManageFloor"
+                v-if="manageRoom(room)"
                 appearance="filled"
                 tone="primary"
                 :class="'edit-room-button-' + room._id"
@@ -448,7 +453,7 @@
       resource="room"
       :resource-id="roomQuickTextDialogTarget._id"
       :target-name="roomQuickTextDialogTargetTitle"
-      :can-manage="canManageFloor"
+      :can-manage="manageRoom(roomQuickTextDialogTarget)"
       @close="closeRoomQuickTextDialog"
     />
 
@@ -484,6 +489,7 @@ import chatApi from '@/api/chat';
 import floorApi from '@/api/floor';
 import kickedUserApi from '@/api/kickedUser';
 import roomApi from '@/api/room';
+import PrivateRoomControls from '@/components/room/PrivateRoomControls.vue';
 import { appendApiErrorMessage } from '@/api/apiClient';
 import { shouldIgnorePageLeaveError } from '@/utils/plannedPageLeave';
 import DateUtil from '@/utils/dateUtil.js';
@@ -544,6 +550,7 @@ export default {
     DeleteRoomMemberDialog,
 
     RoomTagDialog,
+    PrivateRoomControls,
     ScopedAIAnalysisSettingDialog,
     ResourceQuickTextDialog,
 
@@ -888,6 +895,7 @@ export default {
     },
 
     async checkAndNavigateToTimeline(room) {
+      if (room.private_room && !room.private_access) return;
       try {
         let hasRoomAccessRole = false;
 
@@ -980,6 +988,11 @@ export default {
       this.editRoomValue = val;
     },
     successEditRoom(room) {
+      if (room.private_room) {
+        this.editRoomDialogVisible = false;
+        this.fetchRoomList();
+        return;
+      }
       const index = this.rooms.findIndex((r) => r._id === room._id);
       if (index !== -1) {
         this.rooms[index] = room;
@@ -1025,10 +1038,15 @@ export default {
       });
     },
 
+    manageRoom(room) {
+      return room?.private_room ? room.private_manager && room.private_access : this.canManageFloor;
+    },
     canInviteRoomMembers(room) {
+      if (room?.private_room) return false;
       return Boolean(room?.member_only && this.canManageFloor);
     },
     canListRoomMembers(room) {
+      if (room?.private_room) return false;
       return Boolean(
         room?.member_only && (this.canManageFloor || room.current_user_is_room_member === true)
       );
@@ -1245,7 +1263,7 @@ export default {
       this.floorQuickTextDialogVisible = false;
     },
     showRoomQuickTextDialog(room) {
-      if (!this.canManageFloor || !room?._id) return;
+      if (!this.manageRoom(room) || !room?._id) return;
       this.roomQuickTextDialogTarget = room;
       this.roomQuickTextDialogVisible = true;
     },
@@ -1411,6 +1429,8 @@ export default {
 
 .room-action {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   justify-content: flex-end;
   width: 100%;
 }

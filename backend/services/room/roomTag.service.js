@@ -9,7 +9,7 @@ const RoomTag = require('../../models/RoomTag');
 const RoomAIAnalysisSetting = require('../../models/RoomAIAnalysisSetting');
 
 const { findActiveUser, findActiveRoom, findActiveFloor, findRoomWithFloor } = require('../_shared/activeResource');
-const { canManageFloor } = require('../_shared/floorAccess');
+const { manageRoom } = require('./privateRoom.service');
 const {
   assertUniqueTagNames,
   reconcileTagsByName,
@@ -65,7 +65,7 @@ exports.create = async (body, jwtPayload) => {
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId }).lean();
   if (
-    !(await canManageFloor({
+    !(await manageRoom(foundRoom, {
       role: decodedUserRole,
       floor: foundFloor,
       uid: decodedUserId,
@@ -104,13 +104,13 @@ exports.update = async (body, jwtPayload) => {
   const foundRoomTag = await RoomTag.findOne({ _id: id, delete_flg: false });
   if (!foundRoomTag) throw new AppError({ code: 'NOT_FOUND' });
 
-  await findActiveRoom(foundRoomTag.room.toString());
+  const foundRoom = await findActiveRoom(foundRoomTag.room.toString());
 
   const foundFloor = await findActiveFloor(foundRoomTag.floor.toString());
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId }).lean();
   if (
-    !(await canManageFloor({
+    !(await manageRoom(foundRoom, {
       role: decodedUserRole,
       floor: foundFloor,
       uid: decodedUserId,
@@ -147,13 +147,13 @@ exports.delete = async (body, jwtPayload) => {
   const foundRoomTag = await RoomTag.findOne({ _id: id, delete_flg: false });
   if (!foundRoomTag) throw new AppError({ code: 'NOT_FOUND' });
 
-  await findActiveRoom(foundRoomTag.room.toString());
+  const foundRoom = await findActiveRoom(foundRoomTag.room.toString());
 
   const foundFloor = await findActiveFloor(foundRoomTag.floor.toString());
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId }).lean();
   if (
-    !(await canManageFloor({
+    !(await manageRoom(foundRoom, {
       role: decodedUserRole,
       floor: foundFloor,
       uid: decodedUserId,
@@ -180,7 +180,7 @@ exports.import = async (body, jwtPayload) => {
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId }).lean();
   if (
-    !(await canManageFloor({
+    !(await manageRoom(foundRoom, {
       role: decodedUserRole,
       floor: foundFloor,
       uid: decodedUserId,
@@ -234,7 +234,7 @@ exports.init = async (body, jwtPayload) => {
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId }).lean();
   if (
-    !(await canManageFloor({
+    !(await manageRoom(foundRoom, {
       role: decodedUserRole,
       floor: foundFloor,
       uid: decodedUserId,

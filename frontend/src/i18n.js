@@ -18,24 +18,27 @@ import uk from './locales/uk.json';
 import vi from './locales/vi.json';
 import zh from './locales/zh.json';
 
+// Preview copy is available in Japanese, English and Indonesian.
+const withRoomFallback = (messages) => ({ privateRooms: en.privateRooms, ...messages });
+
 export const localeMessages = Object.freeze({
-  de,
+  de: withRoomFallback(de),
   en,
-  es,
-  fr,
-  he,
-  hi,
+  es: withRoomFallback(es),
+  fr: withRoomFallback(fr),
+  he: withRoomFallback(he),
+  hi: withRoomFallback(hi),
   id,
-  it,
+  it: withRoomFallback(it),
   ja,
-  ko,
-  pt,
-  ru,
-  sv,
-  tr,
-  uk,
-  vi,
-  zh,
+  ko: withRoomFallback(ko),
+  pt: withRoomFallback(pt),
+  ru: withRoomFallback(ru),
+  sv: withRoomFallback(sv),
+  tr: withRoomFallback(tr),
+  uk: withRoomFallback(uk),
+  vi: withRoomFallback(vi),
+  zh: withRoomFallback(zh),
 });
 
 const slavicPluralRule = (choice, choicesLength, originalRule) => {

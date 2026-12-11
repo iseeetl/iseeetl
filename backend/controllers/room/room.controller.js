@@ -5,7 +5,7 @@ exports.guestList = handleService((req) => roomService.guestList(req.body));
 
 exports.list = handleService((req) => roomService.list(req.body, req.jwtPayload));
 
-exports.detail = handleService((req) => roomService.detail(req.body));
+exports.detail = handleService((req) => roomService.detail(req.body, req.jwtPayload));
 
 exports.create = handleService((req) => roomService.create(req.body, req.jwtPayload));
 

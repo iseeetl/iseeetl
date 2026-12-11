@@ -164,7 +164,7 @@
 
       <div class="room-edit-section">
         <h3 class="room-edit-section__title">{{ $t('参加・投稿設定') }}</h3>
-        <div class="edit-input-field">
+        <div v-if="visibility !== 'private'" class="edit-input-field">
           <input
             type="checkbox"
             id="guest_reaction_only"
@@ -186,7 +186,7 @@
           <p id="collaborative-text-hint">{{ $t('sharedText.optionHint') }}</p>
         </div>
 
-        <div class="edit-input-field">
+        <div v-if="visibility !== 'private'" class="edit-input-field">
           <input
             type="checkbox"
             id="guest_conversation_enabled"
@@ -199,18 +199,19 @@
           </label>
         </div>
 
-        <div class="edit-input-field">
-          <input
-            type="checkbox"
-            id="member_only"
-            class="input-checkbox"
-            :true-value="true"
-            :false-value="false"
-            :disabled="sending"
-            v-model="memberOnly"
-          />
-          <label class="input-checkbox-label" for="member_only">{{ $t('招待メンバーのみ') }}</label>
-        </div>
+        <fieldset class="privacy-settings" :disabled="sending">
+          <legend>{{ $t('privateRooms.scope') }}</legend>
+          <label v-for="choice in ['public','limited','private']" :key="choice"
+            :class="{ selected: visibility === choice }">
+            <input type="radio" name="room_visibility" :id="choice === 'limited' ? 'member_only' : 'scope_'+choice"
+              :value="choice" v-model="visibility" :disabled="room?.private_room && choice !== 'private'" />
+            <span>{{ $t(`privateRooms.${choice}`) }}<small>{{ $t(`privateRooms.${choice}Hint`) }}</small></span>
+          </label>
+          <template v-if="visibility === 'private' && !room?.private_room">
+            <p v-if="room" class="scope-warning">{{ $t('privateRooms.switchHint') }}</p>
+            <small v-else>{{ $t('privateRooms.creatorHint') }}</small>
+          </template>
+        </fieldset>
       </div>
 
       <div class="room-edit-section">
@@ -228,7 +229,7 @@
           <label class="input-checkbox-label" for="notification">{{ $t('タイムライン最上部に通知する') }}</label>
         </div>
 
-        <div class="edit-input-field">
+        <div v-if="visibility !== 'private'" class="edit-input-field">
           <input
             type="checkbox"
             id="external_sns_button"
@@ -243,7 +244,7 @@
           </label>
         </div>
 
-        <div class="edit-input-field">
+        <div v-if="visibility !== 'private'" class="edit-input-field">
           <input
             type="checkbox"
             id="hidden_flg"
@@ -365,6 +366,7 @@ export default {
       guestConversationEnabled: false,
       collaborativeTextEditing: false,
       memberOnly: false,
+      isPrivate: false,
       notification: true,
       showExternalShareButton: false,
       roomDisplayHidden: false,
@@ -384,6 +386,17 @@ export default {
     },
   },
   computed: {
+    visibility: {
+      get() { return this.isPrivate ? 'private' : this.memberOnly ? 'limited' : 'public'; },
+      set(value) { this.isPrivate = value === 'private'; this.memberOnly = value !== 'public'; },
+    },
+    privateOptions() {
+      if (!this.isPrivate) return {};
+      return {
+        private_room: true, member_only: true, room_display_hidden: false, external_sns_button: false,
+        guest_reaction_only: false, guest_conversation_enabled: false,
+      };
+    },
     dialogTitle() {
       return this.room ? this.$t('ルームを編集') : this.$t('ルームを作成');
     },
@@ -444,6 +457,7 @@ export default {
         this.guestConversationEnabled = this.room.guest_conversation_enabled === true;
         this.collaborativeTextEditing = this.room.collaborative_text_editing === true;
         this.memberOnly = this.room.member_only;
+        this.isPrivate = this.room.private_room === true;
         this.notification = this.room.notification;
         this.showExternalShareButton = Boolean(this.room.external_sns_button);
         this.roomDisplayHidden = this.room.room_display_hidden;
@@ -466,6 +480,7 @@ export default {
         guestConversationEnabled: Boolean(this.guestConversationEnabled),
         collaborativeTextEditing: Boolean(this.collaborativeTextEditing),
         memberOnly: Boolean(this.memberOnly),
+        privateOptions: this.privateOptions,
         notification: Boolean(this.notification),
         showExternalShareButton: Boolean(this.showExternalShareButton),
         roomDisplayHidden: Boolean(this.roomDisplayHidden),
@@ -569,6 +584,7 @@ export default {
           room_display_hidden: this.roomDisplayHidden,
           notification: this.notification,
           external_sns_button: this.showExternalShareButton,
+          ...this.privateOptions,
         };
         const createResponse = await roomApi.create(createData, {
           onUploadProgress: (progressEvent) => {
@@ -665,6 +681,7 @@ export default {
           room_display_hidden: this.roomDisplayHidden,
           notification: this.notification,
           external_sns_button: this.showExternalShareButton,
+          ...this.privateOptions,
         };
         if (this.deleteFlg !== null) {
           updateData['delete_flg'] = this.deleteFlg;
@@ -759,6 +776,7 @@ export default {
       this.guestConversationEnabled = false;
       this.collaborativeTextEditing = false;
       this.memberOnly = false;
+      this.isPrivate = false;
       this.roomDisplayHidden = false;
       this.notification = true;
       this.showExternalShareButton = false;
@@ -862,4 +880,14 @@ export default {
     display: none;
   }
 }
+</style>
+
+<style scoped>
+.privacy-settings {display:grid;gap:5px;min-width:0;border:0;padding:0;margin:12px 0}
+.privacy-settings legend {font-weight:600;margin-bottom:6px}
+.privacy-settings label {display:flex;align-items:center;gap:9px;cursor:pointer;padding:6px;line-height:1.35;border:1px solid transparent}
+.privacy-settings label.selected {border-color:currentColor;border-radius:6px}
+.privacy-settings input[type=radio] {flex:none;width:18px;height:18px;margin:0}
+.privacy-settings small {display:block;font-size:.875rem;margin-top:3px;line-height:1.4}
+.scope-warning {font-weight:600}
 </style>

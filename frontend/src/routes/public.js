@@ -58,6 +58,12 @@ export default [
     meta: { isPublic: true, title: 'ルーム一覧' },
   },
   {
+    path: '/floor/:floor_id/room/:room_id/join',
+    name: 'PrivateRoomInvite',
+    component: () => import('@/views/PrivateRoomInvite.vue'),
+    meta: { isPublic: true, title: 'ルームメンバー招待' },
+  },
+  {
     path: '/floor/:floor_id/room/:room_id/invite/:invite_token',
     name: 'CompleteRoomInvite',
     component: () => import('@/views/CompleteRoomInvite.vue'),

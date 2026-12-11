@@ -152,6 +152,27 @@ describe('ルームの編集', () => {
     uploadApi.uploadRoomImage = originalUpload;
   });
 
+  it('プライベートの作成時は管理者のメール指定や参加選択を求めない', async () => {
+    const wrapper = createWrapper();
+    expect(wrapper.text()).not.toContain('privateRooms.creatorHint');
+    await wrapper.get('#scope_private').setValue();
+    const scope = wrapper.get('.privacy-settings');
+    expect(scope.text()).toContain('privateRooms.creatorHint');
+    expect(scope.text()).not.toContain('privateRooms.adminHint');
+    expect(scope.find('input[type=email], input[type=checkbox]').exists()).toBe(false);
+    expect(wrapper.get('input[type=file]').exists()).toBe(true);
+    roomApi.create = vi.fn().mockResolvedValue({ data: createdRoom({ private_room: true, member_only: true }) });
+    await wrapper.setData({ title: '交流' });
+    await wrapper.vm.onPressDoneButton();
+    await flushPromises();
+    expect(roomApi.create).toHaveBeenCalledTimes(1);
+    const [payload] = roomApi.create.mock.calls[0];
+    expect(payload).toMatchObject({ private_room: true, member_only: true });
+    for (const field of ['manager_mail', 'manage_self', 'join_creator']) {
+      expect(payload).not.toHaveProperty(field);
+    }
+  });
+
   it('タイトル入力に計測用の名称案内を表示しない', () => {
     const wrapper = createWrapper();
 

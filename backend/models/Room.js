@@ -86,6 +86,19 @@ const RoomSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  private_room: { type: Boolean, default: false },
+  // One atomic record for private rooms. Do not serialize membership with room metadata.
+  private_acl: {
+    type: new Schema({
+      links: [new Schema({
+        token: { type: String, required: true }, expires: { type: Date, required: true },
+        approval: { type: Boolean, default: false }, requests: [String], excluded: [String],
+      }, { _id: false })],
+      members: [String], managers: [String], invited: [String], pending: String,
+      paused: Boolean, pausedByFloor: Boolean, revision: { type: Number, required: true },
+    }, { _id: false }),
+    select: false, default: undefined,
+  },
   member_only: {
     type: Boolean,
     default: false,

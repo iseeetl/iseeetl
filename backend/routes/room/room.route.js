@@ -42,7 +42,12 @@ router.post(
   roomController.list
 );
 
-router.post('/detail', [validateMongoId('_id')], finalize, roomController.detail);
+router.post('/private', ensureJsonWebToken, [validateMongoId('room_id')], finalize,
+  require('../../controllers/_shared/serviceHandler').handleService(req =>
+    require('../../services/room/privateRoom.service').action(req.body, req.jwtPayload, req.io)));
+
+router.post('/detail', [validateMongoId('_id')], finalize,
+  require('../../middlewares/optionalRoomMetadataIdentity'), roomController.detail);
 
 router.post(
   '/create',
