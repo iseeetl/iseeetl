@@ -33,6 +33,8 @@ const UiTooltipStub = {
 };
 
 const baseStubs = {
+  TimelineActions: false,
+  LockedActionIcon: false,
   ReactionItem: true,
   ReactionPicker: ReactionPickerStub,
   SupplementItem: true,
@@ -248,14 +250,64 @@ describe('返信の表示と操作', () => {
     wrapper.unmount();
   });
 
-  it('ゲストにはタグ更新のログイン案内と、使えるコピー操作を表示する', async () => {
-    const wrapper = createWrapper({ store: createStoreMock({ getters: { userId: null } }) });
-    expect(wrapper.findComponent({ name: 'GuestTagUpdateHint' }).exists()).to.equal(true);
+  it('ログイン中の本人には削除を表示し、ゲストIDが一致するだけでは表示しない', async () => {
+    const owner = createWrapper({ store: createStoreMock({ getters: { userId: 'user-1' } }) });
+    const selector = '[data-testid="timeline-reply-delete-button"]';
+    expect(owner.find(selector).exists()).to.equal(true);
+    const guestItem = { ...owner.props().reply, user: null, guest_id: 'guest-1' };
+    await owner.setProps({ reply: guestItem });
+    expect(owner.find(selector).exists()).to.equal(false);
+    const guest = createWrapper({
+      store: createStoreMock({ getters: { userId: null, guestId: 'guest-1' } }),
+      props: { reply: guestItem },
+    });
+    await guest.get('.more-actions').trigger('click');
+    expect(guest.find(selector).exists()).to.equal(false);
+    expect(guest.find('[data-testid="guest-action-deleteItem"]').exists()).to.equal(false);
+    guest.unmount();
+    owner.unmount();
+  });
+
+  it('ゲストが操作を選んでからログインを案内し、元のルームへ戻す', async () => {
+    const routes = [];
+    const wrapper = createWrapper({
+      store: createStoreMock({ getters: { userId: null } }),
+      mocks: {
+        $route: { params: { floor_id: 'f', room_id: 'r' }, query: { lang: 'id' } },
+        $router: { push: route => routes.push(route) },
+      },
+    });
+    const action = key => wrapper.find(`[data-testid="guest-action-${key}"]`);
+    const dialog = () => wrapper.findComponent({ name: 'ConfirmDialog' });
+    expect(action('supplement').exists()).to.equal(false);
+    await wrapper.get('.more-actions').trigger('click');
+    expect(wrapper.find('.guest-login, .guest-actions').exists()).to.equal(false);
+    expect(dialog().exists()).to.equal(false);
     expect(wrapper.find('[data-testid="timeline-reply-tag-button"]').exists()).to.equal(false);
     expect(wrapper.find('[data-testid="timeline-reply-tag-copy-button"]').exists()).to.equal(true);
-    await wrapper.setProps({ tags: [] });
-    expect(wrapper.findComponent({ name: 'GuestTagUpdateHint' }).exists()).to.equal(false);
+    expect(action('edit').exists()).to.equal(false);
+    expect(action('deleteItem').exists()).to.equal(false);
+    expect(wrapper.findAll('.lock-badge')).to.have.length(3);
+    for (const [key, title] of [['supplement', '情報付加'], ['updateTag', 'タグ更新'], ['language', 'sourceLanguage.edit']]) {
+      expect(action(key).attributes('aria-label')).to.equal(title);
+      expect(action(key).attributes('aria-description')).to.equal('ログインが必要です');
+      expect(action(key).find('.locked-icon[aria-hidden="true"] .lock-badge').exists()).to.equal(true);
+      await action(key).trigger('click');
+      expect(dialog().props()).to.include({
+        title, message: 'ログインが必要です', confirmLabel: 'ログイン', cancelLabel: 'キャンセル', textActions: true,
+      });
+      expect(routes).to.have.length(0);
+      dialog().vm.$emit('closed');
+      await wrapper.vm.$nextTick();
+      expect(dialog().exists()).to.equal(false);
+    }
+    await wrapper.setProps({ tags: [], reply: { ...wrapper.props().reply, content: ' ' } });
+    expect(action('updateTag').exists()).to.equal(false);
+    expect(action('language').exists()).to.equal(false);
     expect(wrapper.find('[data-testid="timeline-reply-tag-copy-button"]').exists()).to.equal(false);
+    await action('supplement').trigger('click');
+    dialog().vm.$emit('confirm');
+    expect(routes).to.deep.equal([{ name: 'Login', query: { floor_id: 'f', room_id: 'r', lang: 'id' } }]);
     wrapper.unmount();
   });
 

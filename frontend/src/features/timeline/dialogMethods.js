@@ -15,7 +15,7 @@ const reportOperation = (context, token, operation) =>
     : false;
 
 export const timelineDialogMethods = {
-  async showEditPostDialog(post = null, isAnimationPost = false, tagIds = [], columnIndex = this.ui?.currentTabIndex ?? 0) {
+  async showEditPostDialog(post = null, isAnimationPost = false, tagIds = [], columnIndex = this.ui?.currentTabIndex ?? 0, loginDraft = null) {
     if (this.dialogs.post.edit.visible) return;
     if (!(await this.ensureGuestRules())) return;
 
@@ -32,7 +32,7 @@ export const timelineDialogMethods = {
     this.dialogs.post.edit.operationToken = captureOperation(this);
     this.setTargetLangs();
     this.dialogs.post.edit.visible = true;
-    this.$refs.dialogsRef.openEditPostDialogAndFocus();
+    this.$refs.dialogsRef.openEditPostDialogAndFocus(loginDraft);
   },
   closeEditPostDialog() {
     Object.assign(this.dialogs.post.edit, {
@@ -69,7 +69,7 @@ export const timelineDialogMethods = {
   closeDeletePostDialog() {
     Object.assign(this.dialogs.post.delete, { visible: false, value: null, operationToken: null });
   },
-  async showEditReplyDialog(post, reply, _event = null, columnIndex = null) {
+  async showEditReplyDialog(post, reply, _event = null, columnIndex = null, loginDraft = null) {
     if (!(await this.ensureGuestRules())) return;
     const filter = this.$route?.params?.post_id ? null : this.timeline?.filters?.[columnIndex];
     Object.assign(this.dialogs.reply.edit, {
@@ -80,7 +80,7 @@ export const timelineDialogMethods = {
     });
     this.setTargetLangs();
     this.dialogs.reply.edit.visible = true;
-    this.$refs.dialogsRef.openEditReplyDialogAndFocus();
+    this.$refs.dialogsRef.openEditReplyDialogAndFocus(loginDraft);
   },
   closeEditReplyDialog() {
     Object.assign(this.dialogs.reply.edit, {

@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { shallowMount } from '../../../helpers/testUtils';
+import DisplayOptions from '@/components/timeline/DisplayOptions.vue';
 import TimelineSettingDialog from '@/components/timeline/dialogs/TimelineSettingDialog.vue';
 
 const BaseEditDialogStub = {
@@ -55,7 +56,7 @@ describe('タイムラインの表示設定', () => {
       cancelLabel: 'キャンセル',
       confirmLabel: '決定',
       actionsAdjacent: true,
-      initialFocus: '#speech_speed',
+      initialFocus: '#display_name',
     });
   });
 
@@ -334,5 +335,27 @@ describe('タイムラインの表示設定', () => {
     });
 
     expect(wrapper.find('#display_user_kick_button').exists()).to.equal(false);
+  });
+});
+
+describe('タイムライン設定の項目別リセット', () => {
+  const draft = { reply: false, actionLabels: true, tags: true, emoji: true, phrases: true };
+  const options = inputOnly => shallowMount(DisplayOptions, {
+    props: { modelValue: draft, inputOnly, actionsEnabled: true },
+    mocks: { $store: { getters: { userId: 'u1' } }, $t: key => key },
+  });
+
+  it('常に表示する操作を戻しても投稿・返信の初期表示を維持する', async () => {
+    const wrapper = options(false);
+    expect(wrapper.find('[data-option="emoji"]').exists()).toBe(false);
+    await wrapper.get('[data-testid="reset-tools"]').trigger('click');
+    expect(wrapper.emitted('update:modelValue')[0][0]).toMatchObject({ ...draft, reply: true, actionLabels: false });
+  });
+
+  it('投稿・返信で開く項目を戻しても操作ボタンの選択を維持する', async () => {
+    const wrapper = options(true);
+    expect(wrapper.find('[data-option="reply"]').exists()).toBe(false);
+    await wrapper.get('[data-testid="reset-input-tools"]').trigger('click');
+    expect(wrapper.emitted('update:modelValue')[0][0]).toEqual({ ...draft, tags: false, emoji: false, phrases: false });
   });
 });

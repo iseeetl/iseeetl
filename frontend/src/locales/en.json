@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Quick text",
+    "always": "Always visible actions",
+    "choose": "Choose always visible actions",
+    "all": "Show all",
+    "reset": "Restore defaults",
+    "input": "Open when composing",
+    "emoji": "Emoji",
+    "phrases": "Word groups",
+    "tags": "Bulk tag actions",
+    "actionLabels": "Show icon labels",
+    "follow": "Thread notifications",
+    "copy": "Copy tags",
+    "temporary": "Could not save display settings in this browser"
+  },
   "supplementTitle": {
+    "inputLabel": "Title (optional, up to 50 characters)",
     "label": "Title",
     "settingLabel": "Supplement title",
     "hint": "Optional, up to 50 characters. Leave blank to show the default heading with the user’s name.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Download image",
   "音声をダウンロード": "Download audio",
   "動画をダウンロード": "Download video",
+  "編集に戻る": "Keep editing",
+  "破棄する": "Discard",
   "破棄": "Discard",
   "編集中のコンテンツは失われます": "The content you are editing will be lost",
   "投稿する内容がありません": "There is no content to post",
@@ -883,6 +901,10 @@
     "notifications": "Notification settings"
   },
   "timelineSettingDialog": {
+    "headings": "Headings",
+    "date": "Date",
+    "actions": "Action buttons",
+    "kickButton": "Remove user button",
     "showActionButtons": "Show buttons for replies, reactions, and other actions",
     "speech": "Text to speech",
     "displayItems": "Display items"
@@ -897,10 +919,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Text language",
-    "hint": "Select the language of this text. Saving a change rebuilds its translations. This does not change your display language.",
     "unknown": "Unknown (select a language)",
     "edit": "Correct text language",
-    "permissionHint": "Any signed-in user can correct the text language. This does not edit the text.",
     "saved": "Text language corrected. Translations will be updated.",
     "original": "Original text"
   }

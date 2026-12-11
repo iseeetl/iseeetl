@@ -1,6 +1,6 @@
 <template>
   <UiDialog
-    :class="{ 'confirm-dialog--actions-adjacent': actionsAdjacent }"
+    :class="{ 'confirm-dialog--actions-adjacent': actionsAdjacent && !textActions }"
     :open="visible"
     :title-id="resolvedTitleId"
     :description-ids="dialogDescriptionId"
@@ -15,7 +15,7 @@
   >
     <template #title>
       <UiButton
-        v-if="cancelLabel"
+        v-if="cancelLabel && !textActions"
         class="ui-dialog__header-start mobile-item"
         :data-testid="mobileCancelTestId || cancelTestId"
         appearance="filled"
@@ -29,6 +29,7 @@
       </UiButton>
       <h2 :id="resolvedTitleId" class="ui-dialog__heading dialog-title">{{ title }}</h2>
       <UiButton
+        v-if="!textActions"
         class="ui-dialog__header-end mobile-item"
         :data-testid="mobileConfirmTestId || confirmTestId"
         appearance="filled"
@@ -53,12 +54,13 @@
         :class="[
           'common-dialog-actions',
           { 'common-dialog-actions--adjacent': actionsAdjacent },
+          { 'common-dialog-actions--text': textActions },
         ]"
       >
         <div class="common-dialog-actions__start">
           <UiButton
             v-if="cancelLabel"
-            class="desktop-item"
+            :class="{ 'desktop-item': !textActions }"
             :data-testid="cancelTestId"
             appearance="filled"
             tone="neutral"
@@ -70,7 +72,7 @@
         </div>
         <div>
           <UiButton
-            class="desktop-item"
+            :class="{ 'desktop-item': !textActions }"
             :data-testid="confirmTestId"
             appearance="filled"
             :tone="confirmTone"
@@ -118,6 +120,7 @@ export default {
     confirmLabel: { type: String, default: 'OK' },
     cancelLabel: { type: String, default: null },
     sending: { type: Boolean, default: false },
+    textActions: { type: Boolean, default: false },
     actionsAdjacent: { type: Boolean, default: false },
     closeOnConfirm: { type: Boolean, default: true },
     closeOnEscape: { type: Boolean, default: false },
@@ -194,6 +197,26 @@ export default {
 
 .common-dialog-actions__start {
   margin-inline-end: auto;
+}
+
+.common-dialog-actions--text {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.common-dialog-actions--text > div {
+  flex: 1 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-end: 0;
+}
+
+.common-dialog-actions--text .ui-button {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media screen and (min-width: 897px) {

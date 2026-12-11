@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Шаблоны",
+    "always": "Всегда видимые действия",
+    "choose": "Выбрать всегда видимые действия",
+    "all": "Показать все",
+    "reset": "Сбросить настройки",
+    "input": "Открывать при написании",
+    "emoji": "Эмодзи",
+    "phrases": "Группы слов",
+    "tags": "Групповые действия с тегами",
+    "actionLabels": "Подписи значков",
+    "follow": "Уведомления ветки",
+    "copy": "Копировать теги",
+    "temporary": "Не удалось сохранить настройки в браузере"
+  },
   "supplementTitle": {
+    "inputLabel": "Заголовок (необязательно, до 50 знаков)",
     "label": "Заголовок",
     "settingLabel": "Заголовок дополнительной информации",
     "hint": "Необязательно, до 50 символов. Если поле пустое, отображается стандартный заголовок с именем пользователя.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Скачать изображение",
   "音声をダウンロード": "Скачать аудио",
   "動画をダウンロード": "Скачать видео",
+  "編集に戻る": "Продолжить редактирование",
+  "破棄する": "Сбросить изменения",
   "破棄": "Отказаться",
   "編集中のコンテンツは失われます": "Контент, который вы редактируете, будет потерян",
   "投稿する内容がありません": "Нет контента для публикации",
@@ -882,6 +900,10 @@
     "notifications": "Настройки уведомлений"
   },
   "timelineSettingDialog": {
+    "headings": "Заголовки",
+    "date": "Дата",
+    "actions": "Кнопки действий",
+    "kickButton": "Кнопка исключения пользователя",
     "showActionButtons": "Показывать кнопки ответов, реакций и других действий",
     "speech": "Озвучивание",
     "displayItems": "Отображаемые элементы"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Язык текста",
-    "hint": "Выберите язык текста. После сохранения изменения переводы будут созданы заново. Язык интерфейса не изменится.",
     "unknown": "Неизвестен (выберите язык)",
     "edit": "Исправить язык текста",
-    "permissionHint": "Вошедшие пользователи могут исправить язык, не меняя сам текст.",
     "saved": "Язык исправлен. Переводы будут обновлены.",
     "original": "Исходный текст"
   }

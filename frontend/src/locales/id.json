@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Teks siap pakai",
+    "always": "Tindakan yang selalu terlihat",
+    "choose": "Pilih tindakan yang selalu terlihat",
+    "all": "Tampilkan semua",
+    "reset": "Kembali ke pengaturan awal",
+    "input": "Buka saat mulai menulis",
+    "emoji": "Emoji",
+    "phrases": "Grup teks",
+    "tags": "Tindakan massal tag",
+    "actionLabels": "Tampilkan label ikon",
+    "follow": "Notifikasi utas",
+    "copy": "Salin tag",
+    "temporary": "Pengaturan tampilan tidak dapat disimpan di peramban ini"
+  },
   "supplementTitle": {
+    "inputLabel": "Judul (opsional, maks. 50 karakter)",
     "label": "Judul",
     "settingLabel": "Judul informasi tambahan",
     "hint": "Opsional, maksimal 50 karakter. Kosongkan untuk menampilkan judul bawaan dengan nama pengguna.",
@@ -385,6 +401,8 @@
   "画像をダウンロード": "Unduh gambar",
   "音声をダウンロード": "Unduh audio",
   "動画をダウンロード": "Unduh video",
+  "編集に戻る": "Lanjutkan mengedit",
+  "破棄する": "Buang perubahan",
   "破棄": "Buang",
   "編集中のコンテンツは失われます": "Konten yang sedang Anda edit akan hilang",
   "投稿する内容がありません": "Belum ada konten untuk dikirim",
@@ -882,6 +900,10 @@
     "notifications": "Pengaturan notifikasi"
   },
   "timelineSettingDialog": {
+    "headings": "Judul",
+    "date": "Tanggal",
+    "actions": "Tombol aksi",
+    "kickButton": "Tombol keluarkan pengguna",
     "showActionButtons": "Tampilkan tombol balasan, reaksi, dan tindakan lain",
     "speech": "Pembacaan teks",
     "displayItems": "Item yang ditampilkan"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Pilih tag yang digunakan dalam filter tab ini.",
     "originalShort": "Asli",
     "previousShort": "Sebelumnya",
-    "source": "Sumber: {source}",
-    "tagsForPost": "Tag untuk kiriman ini",
-    "selectedCount": "Tag terpilih: {count}",
-    "none": "Belum ada tag yang dipilih.",
     "invalidOptions": "Sebagian pengaturan tampilan atau kiriman dalam URL tidak dapat diterapkan.",
     "unconfirmed": "Penyimpanan kiriman belum dapat dikonfirmasi. Draf Anda tetap ada. Periksa hasilnya sebelum mengirim ulang.",
     "viewPost": "Lihat kiriman",
@@ -1111,10 +1129,8 @@
   },
   "sourceLanguage": {
     "label": "Bahasa teks",
-    "hint": "Pilih bahasa teks ini. Jika Anda menyimpan perubahan, terjemahan akan dibuat ulang. Bahasa tampilan Anda tidak berubah.",
     "unknown": "Tidak diketahui (pilih bahasa)",
     "edit": "Koreksi bahasa teks",
-    "permissionHint": "Semua pengguna yang sudah masuk dapat mengoreksi bahasa teks. Teks itu sendiri tidak akan berubah.",
     "saved": "Bahasa teks dikoreksi. Terjemahan akan diperbarui.",
     "original": "Teks asli"
   },

@@ -1,0 +1,11 @@
+:global(.ui-dialog.tag-choice-dialog) { --ui-dialog-width: 320px; }
+:global(.tag-choice-dialog .ui-dialog__header) { min-height: 46px; }
+:global(.tag-choice-dialog .ui-dialog__heading) { font-size: 16px; }
+:global(.tag-choice-dialog .ui-dialog__content) { padding: 0 14px 12px; }
+:global(.tag-choice-dialog .ui-dialog__actions) { padding: 0 14px 12px; }
+:global(.tag-choice-dialog .ui-dialog__actions .ui-button) { margin: 0; padding: 4px 10px; font-size: 14px; }
+.tag-choice-body fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+.tag-choice-body legend { box-sizing: border-box; width: 100%; padding: 0; }
+.tag-toolbar { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.tag-options .tag-option { min-height: 36px; padding: 5px 7px; }
+.tag-option :deep(span) { min-width: 0; overflow-wrap: anywhere; }

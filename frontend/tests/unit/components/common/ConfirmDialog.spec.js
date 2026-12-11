@@ -64,6 +64,20 @@ const findAllById = (wrapper, id) =>
   wrapper.findAll('[id]').filter((element) => element.attributes('id') === id);
 
 describe('確認ダイアログ（ConfirmDialog）', () => {
+  it('文字で選ぶ場合は幅を問わず編集に戻るボタンを先に置き、破棄と区別する', async () => {
+    const props = { textActions: true, actionsAdjacent: true, cancelLabel: '編集に戻る', confirmLabel: '破棄する' };
+    for (const [index, event] of ['cancel', 'confirm'].entries()) {
+      const wrapper = factory(props);
+      expect(wrapper.find('.common-dialog-actions--text').exists()).to.equal(true);
+      const buttons = wrapper.findAll('button');
+      expect(buttons.map((button) => button.text())).to.deep.equal(['編集に戻る', '破棄する']);
+      expect(wrapper.find('.mobile-item, .desktop-item, .confirm-dialog--actions-adjacent').exists()).to.equal(false);
+      await buttons[index].trigger('click');
+      expect(wrapper.emitted(event)).to.have.length(1);
+      expect(wrapper.emitted(index ? 'cancel' : 'confirm')).to.equal(undefined);
+    }
+  });
+
   it('dialogVisibleをUiDialogのopenへ同期する', async () => {
     const wrapper = factory({ dialogVisible: false });
     const dialog = wrapper.findComponent(UiDialogStub);

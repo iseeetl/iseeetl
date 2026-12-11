@@ -3,7 +3,6 @@ import { setTestRoute, shallowMount } from '../../../helpers/testUtils';
 import { createMemoryHistory, createRouter as createVueRouter } from 'vue-router';
 import chatApi from '@/api/chat';
 import uploadApi from '@/api/upload';
-import UiButton from '@/components/ui/UiButton.vue';
 import EditPostDialog from '@/components/timeline/dialogs/EditPostDialog.vue';
 import {
   MAX_AUDIO_DURATION_IN_SECONDS,
@@ -21,6 +20,7 @@ const createRouter = (overrides = {}) => {
 };
 
 const baseStubs = {
+  ComposerPickers: false,
   ConfirmDialog: true,
   MediaInput: true,
   TagSelector: true,
@@ -157,55 +157,21 @@ describe('投稿の作成・編集', () => {
     expect(wrapper.findComponent({ name: 'MediaInput' }).props('idPrefix')).to.equal('timeline-post-media');
   });
 
-  it('アコーディオンの操作名で開閉状態を示し、同名の単語グループを表示順で区別する', async () => {
-    const originalConsoleWarn = console.warn;
-    const warnings = [];
-    console.warn = (message) => warnings.push(message);
-
-    let wrapper;
-    try {
-      wrapper = createWrapper({
-        props: {
-          roomQuickTextGroups: [
-            { _id: 'g1', order: 1, title: '同名グループ', lang: 'ja' },
-            { _id: 'g2', order: 2, title: '同名グループ', lang: 'ja' },
-          ],
-          roomQuickTextItemsByGroup: { g1: [], g2: [] },
-        },
-        stubs: { UiButton },
-      });
-    } finally {
-      console.warn = originalConsoleWarn;
-    }
-
-    expect(warnings.some((warning) => warning.includes('[UiButton] iconOnly requires'))).to.equal(false);
-
-    const toggles = [
-      { controlId: wrapper.vm.accIds.reaction, targetName: '絵文字' },
-      { controlId: wrapper.vm.qtPanelId('g1'), targetName: '同名グループ', expectedPosition: '1' },
-      { controlId: wrapper.vm.qtPanelId('g2'), targetName: '同名グループ', expectedPosition: '2' },
-      { controlId: wrapper.vm.accIds.tags, targetName: 'タグ' },
-    ];
-
-    for (const { controlId, targetName, expectedPosition } of toggles) {
-      const toggle = wrapper.find(`.acc-legend-toggle[aria-controls="${controlId}"]`);
-      expect(wrapper.findAll(`[id="${controlId}"]`)).to.have.length(1);
-      const initialExpanded = toggle.attributes('aria-expanded') === 'true';
-
-      expect(toggle.attributes('aria-label')).to.include(targetName);
-      if (expectedPosition) expect(toggle.attributes('aria-label')).to.include(`${targetName} ${expectedPosition}`);
-      expect(toggle.attributes('aria-label')).to.include(initialExpanded ? '閉じる' : '開く');
-
-      await toggle.trigger('click');
-
-      expect(toggle.attributes('aria-expanded')).to.equal(initialExpanded ? 'false' : 'true');
-      expect(toggle.attributes('aria-label')).to.include(initialExpanded ? '開く' : '閉じる');
-    }
-
-    const firstQuickTextToggle = wrapper.find(`.acc-legend-toggle[aria-controls="${wrapper.vm.qtPanelId('g1')}"]`);
-    const secondQuickTextToggle = wrapper.find(`.acc-legend-toggle[aria-controls="${wrapper.vm.qtPanelId('g2')}"]`);
-    expect(firstQuickTextToggle.attributes('aria-label')).to.not.equal(secondQuickTextToggle.attributes('aria-label'));
-    wrapper.unmount();
+  it('空グループを除きグループ名で候補を切り替える', async () => {
+    const wrapper = createWrapper({ props: {
+      roomQuickTextGroups: ['g1', 'g2', 'empty'].map(_id => ({ _id, title: _id, lang: 'ja' })),
+      roomQuickTextItemsByGroup: { g1: [{ _id: '1', label: '一' }], g2: [{ _id: '2', label: '二' }] },
+    } });
+    expect(wrapper.findAll('.group-name').map(el => el.text())).to.deep.equal(['g1', 'g2']);
+    const buttons = wrapper.findAll('[data-picker="phrases"]');
+    expect(buttons).to.have.length(2);
+    expect(wrapper.get('.acc-legend-toggle').attributes('aria-label')).to.include('タグ');
+    await buttons[0].trigger('click');
+    expect(buttons[0].attributes('aria-expanded')).to.equal('true');
+    await buttons[1].trigger('click');
+    expect(buttons[0].attributes('aria-expanded')).to.equal('false');
+    expect(buttons[1].attributes('aria-expanded')).to.equal('true');
+    expect(wrapper.get('#' + buttons[1].attributes('aria-controls')).text()).to.equal('二');
   });
 
   it('handleEditorShortcutはCtrl+Enterで通常投稿を実行する', () => {
@@ -262,6 +228,40 @@ describe('投稿の作成・編集', () => {
     expect(selectionArgs).to.deep.equal([2, 2]);
   });
 
+  it('絵文字と定型文は1行に並び、一方を開くと他方を閉じる', async () => {
+    const wrapper = createWrapper({ props: {
+      roomQuickTextGroups: [{ _id: 'g1', title: 'あいさつ', lang: 'ja' }],
+      roomQuickTextItemsByGroup: { g1: [{ _id: '1', label: 'こんにちは' }] },
+    } });
+    const emoji = wrapper.get('[data-picker="emoji"]');
+    const phrase = wrapper.get('[data-picker="phrases"]');
+    expect(phrase.get('.group-name').text()).to.equal('あいさつ');
+    expect(emoji.attributes('aria-expanded')).to.equal('false');
+    expect(phrase.attributes('aria-expanded')).to.equal('false');
+    await emoji.trigger('click');
+    expect(emoji.attributes('aria-expanded')).to.equal('true');
+    await phrase.trigger('click');
+    expect(emoji.attributes('aria-expanded')).to.equal('false');
+    expect(phrase.attributes('aria-expanded')).to.equal('true');
+    await phrase.trigger('click');
+    expect(phrase.attributes('aria-expanded')).to.equal('false');
+  });
+
+  it('リアクション専用ゲストには絵文字を最初から開く', () => {
+    const wrapper = createWrapper({ props: { isGuestReactionOnly: true } });
+    expect(wrapper.find('.picker-tools').exists()).to.equal(false);
+    expect(wrapper.get('.choices').element.style.display).not.to.equal('none');
+  });
+
+  it('選択数が変わってもタグ見出しの下に状態説明を重ねない', async () => {
+    const wrapper = createWrapper();
+    for (const roomTags of [[], ['t1'], ['t1', 't2']]) {
+      await wrapper.setData({ roomTags });
+      expect(wrapper.get('[data-testid="dialog-edit-post-tags-title-toggle"]').text()).toBe('タグ');
+      expect(wrapper.find('[data-testid="post-tags-summary"]').exists()).toBe(false);
+    }
+  });
+
   it('タグタイトルクリックでタグアコーディオンを開閉できる', async () => {
     const wrapper = createWrapper();
     const titleButton = wrapper.find('[data-testid="dialog-edit-post-tags-title-toggle"]');
@@ -276,20 +276,9 @@ describe('投稿の作成・編集', () => {
     expect(wrapper.vm.isAccordionOpen('tags')).to.equal(true);
   });
 
-  it('単語グループタイトルクリックでアコーディオンを開閉できる', async () => {
-    const wrapper = createWrapper({
-      props: {
-        roomQuickTextGroups: [{ _id: 'g1', title: '単語', lang: 'ja' }],
-        roomQuickTextItemsByGroup: { g1: [{ _id: 'i1', label: '文言', lang: 'ja' }] },
-      },
-    });
-    const titleButton = wrapper.find('[data-testid="dialog-edit-post-quicktext-title-toggle-g1"]');
-    const initial = wrapper.vm.isQuickTextOpen('g1');
-
-    expect(titleButton.exists()).to.equal(true);
-
-    await titleButton.trigger('click');
-    expect(wrapper.vm.isQuickTextOpen('g1')).to.equal(!initial);
+  it('候補が空のとき定型文のボタンを隠す', () => {
+    const wrapper = createWrapper({ props: { roomQuickTextGroups: [{ _id: 'empty' }] } });
+    expect(wrapper.find('[data-picker="phrases"]').exists()).to.equal(false);
   });
 
   it('表示中の単語を挿入直後に安全なデータで通知し、後のキャンセルでは取り消さない', async () => {
@@ -969,4 +958,24 @@ it('corrects only the text language without changing the display language or bod
   try{wrapper.vm.openedDialog();wrapper.vm.sourceLanguage='en';wrapper.vm.notifyAll=false;await wrapper.vm.editPost();
     expect(calls).to.deep.equal([{room_id:'room-1',_id:'post',lang:'en'}]);expect(wrapper.vm.$i18n.locale).to.equal('ja');
   }finally{chatApi.updatePost=original;wrapper.unmount();}
+});
+
+it('ゲストの画面がインドネシア語でも日本語の本文はインドネシア語に翻訳する', async () => {
+  const original = chatApi.createGuestPost;
+  const calls = [];
+  chatApi.createGuestPost = body => { calls.push(body); return Promise.resolve({ data: { room_tags: [] } }); };
+  const wrapper = createWrapper({
+    props: { targetLangs: ['ja', 'en'] },
+    store: createStoreMock({ getters: { userIsLogin: false, userId: null, floorTargetLangs: ['ja', 'id', 'en'] } }),
+    mocks: { $i18n: { locale: 'id' } },
+  });
+  try {
+    await wrapper.setData({ content: '好きな食べ物は何ですか？', sourceLanguage: 'ja' });
+    await wrapper.vm.editGuestPost();
+    expect(calls[0].lang).to.equal('ja');
+    expect(calls[0].target_langs).to.deep.equal(['en', 'id']);
+    await wrapper.setData({ content: 'Saya suka nasi.', sourceLanguage: 'id' });
+    await wrapper.vm.editGuestPost();
+    expect(calls[1].target_langs).to.deep.equal(['ja', 'en']);
+  } finally { chatApi.createGuestPost = original; wrapper.unmount(); }
 });

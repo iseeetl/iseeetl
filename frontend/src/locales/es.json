@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Frases",
+    "always": "Acciones siempre visibles",
+    "choose": "Elegir acciones siempre visibles",
+    "all": "Mostrar todo",
+    "reset": "Restablecer valores",
+    "input": "Abrir al redactar",
+    "emoji": "Emojis",
+    "phrases": "Grupos de palabras",
+    "tags": "Acciones en lote para etiquetas",
+    "actionLabels": "Mostrar nombres de iconos",
+    "follow": "Avisos del hilo",
+    "copy": "Copiar etiquetas",
+    "temporary": "No se pudo guardar la vista en este navegador"
+  },
   "supplementTitle": {
+    "inputLabel": "Título (opcional, máx. 50 caracteres)",
     "label": "Título",
     "settingLabel": "Título de la información adicional",
     "hint": "Opcional, hasta 50 caracteres. Si se deja vacío, se muestra el encabezado predeterminado con el nombre del usuario.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Descargar imagen",
   "音声をダウンロード": "Descargar audio",
   "動画をダウンロード": "Descargar vídeo",
+  "編集に戻る": "Seguir editando",
+  "破棄する": "Descartar",
   "破棄": "Desechar",
   "編集中のコンテンツは失われます": "El contenido que estás editando se perderá",
   "投稿する内容がありません": "No hay contenido para publicar",
@@ -882,6 +900,10 @@
     "notifications": "Configuración de notificaciones"
   },
   "timelineSettingDialog": {
+    "headings": "Encabezados",
+    "date": "Fecha",
+    "actions": "Botones de acción",
+    "kickButton": "Botón para expulsar usuarios",
     "showActionButtons": "Mostrar botones para responder, reaccionar y otras acciones",
     "speech": "Lectura en voz alta",
     "displayItems": "Elementos visibles"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Idioma del texto",
-    "hint": "Seleccione el idioma del texto. Al guardar el cambio, se regeneran las traducciones. El idioma de la interfaz no cambia.",
     "unknown": "Desconocido (seleccione un idioma)",
     "edit": "Corregir el idioma del texto",
-    "permissionHint": "Cualquier usuario conectado puede corregir el idioma sin cambiar el texto.",
     "saved": "Idioma corregido. Se actualizarán las traducciones.",
     "original": "Texto original"
   }

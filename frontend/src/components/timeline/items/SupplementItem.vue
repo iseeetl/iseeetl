@@ -53,11 +53,11 @@
       </div>
       <div v-if="supplement.ai_origin" class="ai-origin">{{ $t('aiVisibility.origin', { tag: originTagName }) }}</div>
       <div :id="contentRegionId">
-        <div class="supplement-content text">
+        <div class="supplement-content text" :lang="supplement.lang || undefined">
           <span v-if="canExpand && !contentExpanded" dir="auto">{{ previewContent(supplement.content) }}</span>
           <TimelineText v-else :content="supplement.content" />
         </div>
-        <div class="supplement-content translate" dir="auto" v-if="needsTranslation(supplement)">
+        <div class="supplement-content translate" :lang="translationLanguage(supplement)" dir="auto" v-if="needsTranslation(supplement)">
           {{ canExpand && !contentExpanded ? previewContent(getContent(supplement)) : getContent(supplement) }}
         </div>
       </div>
@@ -349,6 +349,9 @@ export default {
       return this.hasUserDisplayImage(data?.user);
     },
 
+    translationLanguage(data) {
+      return TranslationUtil.getContentLanguage(data, this.$i18n.locale);
+    },
     needsTranslation(data) {
       return TranslationUtil.needsTranslation(data, this.$i18n.locale);
     },
@@ -488,6 +491,8 @@ export default {
 }
 
 .translate {
+  word-break: normal;
+  overflow-wrap: anywhere;
   color: lightskyblue;
 }
 
@@ -561,12 +566,14 @@ export default {
 }
 
 .supplement-title {
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 .text {
   text-align: start;
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .action {

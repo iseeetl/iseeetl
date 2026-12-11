@@ -1,3 +1,10 @@
+// Use the same translation for the displayed text and its screen reader language.
+function contentTranslation(data, targetLang) {
+  if (data.lang === targetLang || !data.translations) return null;
+  return data.translations.find(item => item.lang === targetLang)
+    || data.translations.find(item => item.lang === 'en') || null;
+}
+
 export default {
   getTitle(data, targetLang) {
     if (!data.lang) return data.title;
@@ -28,25 +35,16 @@ export default {
   },
 
   getContent(data, targetLang) {
-    // 本文を翻訳表示する場合は、表示言語、英語、原文の順に選ぶ。
-    if (data.lang === targetLang) return data.content;
-    if (!data.translations) return data.content;
-    const translation = data.translations.find((translation) => translation.lang === targetLang);
-    if (translation) return translation.content;
-    const translationEn = data.translations.find((translation) => translation.lang === 'en');
-    if (translationEn) return translationEn.content;
-    return data.content;
+    const translation = contentTranslation(data, targetLang);
+    return translation ? translation.content : data.content;
+  },
+
+  getContentLanguage(data, targetLang) {
+    return contentTranslation(data, targetLang)?.lang || data.lang || undefined;
   },
 
   needsTranslation(data, targetLang) {
-    if (data.lang === targetLang) return false;
-    if (!data.translations) return false;
-    const translation = data.translations.find((translation) => translation.lang === targetLang);
-    if (translation) return true;
-    // 表示言語の翻訳がなければ、英語の翻訳の有無を確認する。
-    const translationEn = data.translations.find((translation) => translation.lang === 'en');
-    if (translationEn) return true;
-    return false;
+    return !!contentTranslation(data, targetLang);
   },
 
   getTranslatedTagName(tagId, roomTags, targetLang) {

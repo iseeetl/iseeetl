@@ -3,7 +3,6 @@ import { setTestRoute, shallowMount } from '../../../helpers/testUtils';
 import { createMemoryHistory, createRouter as createVueRouter } from 'vue-router';
 import chatApi from '@/api/chat';
 import uploadApi from '@/api/upload';
-import UiButton from '@/components/ui/UiButton.vue';
 import EditSupplementDialog from '@/components/timeline/dialogs/EditSupplementDialog.vue';
 
 
@@ -16,6 +15,7 @@ const createRouter = (overrides = {}) => {
 };
 
 const baseStubs = {
+  ComposerPickers: false,
   ConfirmDialog: true,
   MediaInput: true,
   WaveformRecord: true,
@@ -149,53 +149,17 @@ describe('付加情報の作成・編集', () => {
     expect(wrapper.findComponent({ name: 'MediaInput' }).props('idPrefix')).to.equal('timeline-supplement-media');
   });
 
-  it('アコーディオンの操作名で開閉状態を示し、同名の単語グループを表示順で区別する', async () => {
-    const originalConsoleWarn = console.warn;
-    const warnings = [];
-    console.warn = (message) => warnings.push(message);
-
-    let wrapper;
-    try {
-      wrapper = createWrapper({
-        props: {
-          roomQuickTextGroups: [
-            { _id: 'g1', order: 1, title: '同名グループ', lang: 'ja' },
-            { _id: 'g2', order: 2, title: '同名グループ', lang: 'ja' },
-          ],
-          roomQuickTextItemsByGroup: { g1: [], g2: [] },
-        },
-        stubs: { UiButton },
-      });
-    } finally {
-      console.warn = originalConsoleWarn;
-    }
-
-    expect(warnings.some((warning) => warning.includes('[UiButton] iconOnly requires'))).to.equal(false);
-
-    const toggles = [
-      { controlId: wrapper.vm.qtPanelId('g1'), targetName: '同名グループ', expectedPosition: '1' },
-      { controlId: wrapper.vm.qtPanelId('g2'), targetName: '同名グループ', expectedPosition: '2' },
-    ];
-
-    for (const { controlId, targetName, expectedPosition } of toggles) {
-      const toggle = wrapper.find(`.acc-legend-toggle[aria-controls="${controlId}"]`);
-      expect(wrapper.findAll(`[id="${controlId}"]`)).to.have.length(1);
-      const initialExpanded = toggle.attributes('aria-expanded') === 'true';
-
-      expect(toggle.attributes('aria-label')).to.include(targetName);
-      if (expectedPosition) expect(toggle.attributes('aria-label')).to.include(`${targetName} ${expectedPosition}`);
-      expect(toggle.attributes('aria-label')).to.include(initialExpanded ? '閉じる' : '開く');
-
-      await toggle.trigger('click');
-
-      expect(toggle.attributes('aria-expanded')).to.equal(initialExpanded ? 'false' : 'true');
-      expect(toggle.attributes('aria-label')).to.include(initialExpanded ? '開く' : '閉じる');
-    }
-
-    const firstQuickTextToggle = wrapper.find(`.acc-legend-toggle[aria-controls="${wrapper.vm.qtPanelId('g1')}"]`);
-    const secondQuickTextToggle = wrapper.find(`.acc-legend-toggle[aria-controls="${wrapper.vm.qtPanelId('g2')}"]`);
-    expect(firstQuickTextToggle.attributes('aria-label')).to.not.equal(secondQuickTextToggle.attributes('aria-label'));
-    wrapper.unmount();
+  it('同名のグループは表示順で区別し、空のグループを除く', async () => {
+    const wrapper = createWrapper({ props: {
+      roomQuickTextGroups: ['g1', 'g2', 'empty'].map(_id => ({ _id, title: '同名', lang: 'ja' })),
+      roomQuickTextItemsByGroup: { g1: [{ _id: 'a', label: '一' }], g2: [{ _id: 'b', label: '二' }] },
+    } });
+    const buttons = wrapper.findAll('[data-picker="phrases"]');
+    expect(buttons.map(el => el.attributes('aria-label'))).to.deep.equal(['同名 1', '同名 2']);
+    expect(buttons[0].attributes('aria-controls')).not.to.equal(buttons[1].attributes('aria-controls'));
+    await buttons[1].trigger('click');
+    expect(buttons[0].attributes('aria-expanded')).to.equal('false');
+    expect(buttons[1].attributes('aria-expanded')).to.equal('true');
   });
 
   it('selectQuickTextItem はカーソル位置に追加する', async () => {
@@ -233,6 +197,18 @@ describe('付加情報の作成・編集', () => {
     expect(wrapper.emitted()['content-saved']).to.equal(undefined);
   });
 
+  it('候補を選びに行くときは未入力エラーを出さず、送信時の必須判定は維持する', async () => {
+    const wrapper = createWrapper({ props: {
+      roomQuickTextGroups: [{ _id: 'g1', title: 'あいさつ', lang: 'ja' }],
+      roomQuickTextItemsByGroup: { g1: [{ _id: 'a', label: 'こんにちは' }] },
+    } });
+    wrapper.vm.onContentBlur({ relatedTarget: wrapper.get('[data-picker="phrases"]').element });
+    expect(wrapper.vm.v$.content.$dirty).to.equal(false);
+    expect(wrapper.vm.v$.content.required.$invalid).to.equal(true);
+    wrapper.vm.onContentBlur({ relatedTarget: null });
+    expect(wrapper.vm.v$.content.$dirty).to.equal(true);
+  });
+
   it('単語グループタイトルクリックでアコーディオンを開閉できる', async () => {
     const wrapper = createWrapper({
       props: {
@@ -240,13 +216,15 @@ describe('付加情報の作成・編集', () => {
         roomQuickTextItemsByGroup: { g1: [{ _id: 'i1', label: '文言', lang: 'ja' }] },
       },
     });
-    const titleButton = wrapper.find('[data-testid="dialog-edit-supplement-quicktext-title-toggle-g1"]');
-    const initial = wrapper.vm.isQuickTextOpen('g1');
-
-    expect(titleButton.exists()).to.equal(true);
-
+    const titleButton = wrapper.get('[data-picker="phrases"]');
+    expect(titleButton.get('.group-name').text()).to.equal('単語');
+    expect(titleButton.attributes('aria-expanded')).to.equal('false');
     await titleButton.trigger('click');
-    expect(wrapper.vm.isQuickTextOpen('g1')).to.equal(!initial);
+    expect(titleButton.attributes('aria-expanded')).to.equal('true');
+    await wrapper.get('.template-button').trigger('click');
+    expect(wrapper.vm.content).to.equal('文言');
+    await titleButton.trigger('click');
+    expect(titleButton.attributes('aria-expanded')).to.equal('false');
   });
 
   it('添付プレビューをコメント直下に置き、独立したメディア欄を表示しない', () => {

@@ -261,11 +261,11 @@ export default {
       this.$emit('dialog-event', eventName, ...payload);
     },
 
-    openEditPostDialogAndFocus() {
-      this.$refs.EditPostDialog.openAndFocus();
+    openEditPostDialogAndFocus(draft = null) {
+      this.$refs.EditPostDialog.openAndFocus(draft);
     },
-    openEditReplyDialogAndFocus() {
-      this.$refs.EditReplyDialog.openAndFocus();
+    openEditReplyDialogAndFocus(draft = null) {
+      this.$refs.EditReplyDialog.openAndFocus(draft);
     },
     openEditSupplementDialogAndFocus() {
       this.$refs.EditSupplementDialog.openAndFocus();

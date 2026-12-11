@@ -28,6 +28,22 @@ const createWrapper = (overrides = {}) =>
   });
 
 describe('タグの選択', () => {
+  it('タグを表示したままその他ボタンで一括操作だけを開閉する', async () => {
+    const wrapper = createWrapper({ props: { showSource: true } });
+    const more = wrapper.get('.tag-more');
+    const actions = wrapper.get('.legend-with-buttons');
+    expect(more.attributes('aria-controls')).to.equal(actions.attributes('id'));
+    expect(more.attributes('aria-expanded')).to.equal('false');
+    expect(actions.element.style.display).to.equal('none');
+    expect(wrapper.get('.tag-options').isVisible()).to.equal(true);
+    await more.trigger('click');
+    expect(more.attributes('aria-expanded')).to.equal('true');
+    expect(actions.element.style.display).not.to.equal('none');
+    await more.trigger('click');
+    expect(actions.element.style.display).to.equal('none');
+    expect(wrapper.emitted()['update:modelValue']).to.equal(undefined);
+  });
+
   it('タグは並び順でソートされる', () => {
     const wrapper = createWrapper();
     expect(wrapper.vm.sortedTags.map((tag) => tag._id)).to.deep.equal(['t2', 't1']);
@@ -170,10 +186,11 @@ describe('タグの選択', () => {
 describe('Source highlight', () => {
   it('initial source is pressed before a user clicks', () => {
     const wrapper = createWrapper({ props: { showSource: true, source: 'tab', columnTags: ['t1'], modelValue: ['t1'] } });
+    expect(wrapper.find('[data-testid="post-tag-source"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="tag-selector-this-tab"]').attributes('aria-pressed')).toBe('true');
     expect(wrapper.findAll('[aria-pressed="true"]')).toHaveLength(1);
   });
-  it('manual changes remove all highlights and source text, including manual clear', async () => {
+  it('manual changes remove all highlights, including manual clear', async () => {
     const wrapper = createWrapper({ props: { showSource: true, source: 'tab', columnTags: ['t1'], modelValue: ['t1'] } });
     await wrapper.get('[data-tag-id="t1"]').setValue(false);
     expect(wrapper.emitted()['source-change'].at(-1)).toEqual([null]);

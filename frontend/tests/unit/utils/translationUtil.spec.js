@@ -61,3 +61,12 @@ describe('翻訳文の取得（TranslationUtil）', () => {
     expect(TranslationUtil.getTranslatedTagName('t1', null, 'ja')).to.equal(null);
   });
 });
+
+it('訳文を読み上げる言語を表示した訳に合わせる', () => {
+  const data = { lang: 'ja', content: '学校', translations: [{ lang: 'en', content: 'School' }] };
+  expect(TranslationUtil.getContentLanguage(data, 'id')).to.equal('en');
+  data.translations.push({ lang: 'id', content: 'Sekolah' });
+  expect(TranslationUtil.getContentLanguage(data, 'id')).to.equal('id');
+  expect(TranslationUtil.getContent(data, 'id')).to.equal('Sekolah');
+  expect(TranslationUtil.getContentLanguage(data, 'ja')).to.equal('ja');
+});

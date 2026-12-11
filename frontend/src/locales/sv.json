@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Snabbtext",
+    "always": "Alltid synliga åtgärder",
+    "choose": "Välj alltid synliga åtgärder",
+    "all": "Visa alla",
+    "reset": "Återställ standardval",
+    "input": "Öppna när du skriver",
+    "emoji": "Emojier",
+    "phrases": "Ordgrupper",
+    "tags": "Massåtgärder för taggar",
+    "actionLabels": "Visa ikonetiketter",
+    "follow": "Trådaviseringar",
+    "copy": "Kopiera taggar",
+    "temporary": "Visningsinställningarna kunde inte sparas i webbläsaren"
+  },
   "supplementTitle": {
+    "inputLabel": "Titel (valfri, högst 50 tecken)",
     "label": "Titel",
     "settingLabel": "Titel för tilläggsinformation",
     "hint": "Valfritt, högst 50 tecken. Om fältet är tomt visas standardrubriken med användarens namn.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Ladda ner bild",
   "音声をダウンロード": "Ladda ner ljud",
   "動画をダウンロード": "Ladda ner video",
+  "編集に戻る": "Fortsätt redigera",
+  "破棄する": "Kasta ändringar",
   "破棄": "Avbryt",
   "編集中のコンテンツは失われます": "Innehållet du redigerar kommer försvinna",
   "投稿する内容がありません": "Inlägget är tomt",
@@ -882,6 +900,10 @@
     "notifications": "Aviseringsinställningar"
   },
   "timelineSettingDialog": {
+    "headings": "Rubriker",
+    "date": "Datum",
+    "actions": "Åtgärdsknappar",
+    "kickButton": "Knapp för att avvisa användare",
     "showActionButtons": "Visa knappar för svar, reaktioner och andra åtgärder",
     "speech": "Uppläsning",
     "displayItems": "Visningsobjekt"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Textens språk",
-    "hint": "Välj textens språk. När ändringen sparas skapas översättningarna på nytt. Gränssnittets språk ändras inte.",
     "unknown": "Okänt (välj ett språk)",
     "edit": "Korrigera textens språk",
-    "permissionHint": "Inloggade användare kan korrigera språket utan att ändra texten.",
     "saved": "Språket har korrigerats. Översättningarna uppdateras.",
     "original": "Originaltext"
   }

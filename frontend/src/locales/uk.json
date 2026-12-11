@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Шаблони",
+    "always": "Завжди видимі дії",
+    "choose": "Вибрати завжди видимі дії",
+    "all": "Показати всі",
+    "reset": "Відновити типові параметри",
+    "input": "Відкривати під час написання",
+    "emoji": "Емодзі",
+    "phrases": "Групи слів",
+    "tags": "Групові дії з тегами",
+    "actionLabels": "Підписи піктограм",
+    "follow": "Сповіщення гілки",
+    "copy": "Копіювати теги",
+    "temporary": "Не вдалося зберегти налаштування в браузері"
+  },
   "supplementTitle": {
+    "inputLabel": "Заголовок (необов’язково, до 50 знаків)",
     "label": "Заголовок",
     "settingLabel": "Заголовок додаткової інформації",
     "hint": "Необов’язково, до 50 символів. Якщо поле порожнє, відображається стандартний заголовок з іменем користувача.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Завантажити зображення",
   "音声をダウンロード": "Завантажити аудіо",
   "動画をダウンロード": "Завантажити відео",
+  "編集に戻る": "Продовжити редагування",
+  "破棄する": "Відкинути зміни",
   "破棄": "Відкинути",
   "編集中のコンテンツは失われます": "Вміст, який ви редагуєте, буде втрачено",
   "投稿する内容がありません": "Немає вмісту для публікації",
@@ -882,6 +900,10 @@
     "notifications": "Налаштування сповіщень"
   },
   "timelineSettingDialog": {
+    "headings": "Заголовки",
+    "date": "Дата",
+    "actions": "Кнопки дій",
+    "kickButton": "Кнопка виключення користувача",
     "showActionButtons": "Показувати кнопки відповідей, реакцій та інших дій",
     "speech": "Озвучування",
     "displayItems": "Елементи відображення"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Мова тексту",
-    "hint": "Виберіть мову тексту. Після збереження зміни переклади буде створено заново. Мова інтерфейсу не зміниться.",
     "unknown": "Невідома (виберіть мову)",
     "edit": "Виправити мову тексту",
-    "permissionHint": "Користувачі, що увійшли, можуть виправити мову, не змінюючи текст.",
     "saved": "Мову виправлено. Переклади буде оновлено.",
     "original": "Оригінальний текст"
   }

@@ -66,6 +66,7 @@
 
     <ActivityCenter :navigate-to-target="navigateToActivity" ref="activityCenter" :room-id="$store.getters.roomId" :room-title="room.title" :tags="room.tags" :filters="timeline.filters" :global-query="ui.queryFilters.globalConditions" :current-tab-index="ui.currentTabIndex" :matches-post="(post) => matchesAny(post, timeline.filters[ui.currentTabIndex]?.conditions)"
       @reply="post => showEditReplyDialog(post, null)" @gallery="showGalleryDialog" />
+    <ActionDisplayDialog v-if="actionDisplayOpen" @close="actionDisplayOpen = false" />
     <TimelineDialogs
       ref="dialogsRef"
       :dialogs="dialogs"
@@ -80,6 +81,8 @@ import { shallowReactive } from 'vue';
 import { activityNavigationMethods } from '@/features/timeline/activityNavigation';
 import { getEmptyTimelineMessage, refreshTimelineEmptyState, markTimelineHasPosts } from '@/features/timeline/emptyState';
 import chatApi from '@/api/chat';
+import ActionDisplayDialog from '@/components/timeline/dialogs/ActionDisplayDialog.vue';
+import { takeComposerDraft } from '@/features/timeline/guestMediaLogin';
 import { parseColumnOptions, columnOptionsSignature, columnIdentity, initialColumnIndex } from '@/features/timeline/postDefaults';
 import roomApi from '@/api/room';
 import { appendApiErrorMessage } from '@/api/apiClient';
@@ -154,6 +157,8 @@ export default {
   provide() {
     // 子孫のリアクション部品でも、ゲスト利用ルールへの同意を待ってから操作を続けられるようにする。
     return {
+      externalShareEnabled: () => !!this.room.showExternalShareButton,
+      openDisplayTools: () => { this.actionDisplayOpen = true; },
       activityController: { center: () => this.activityState.center },
       activityNavigationTarget: () => this.activityNavigation.target,
       requireGuestRules: () => this.ensureGuestRules(),
@@ -164,13 +169,14 @@ export default {
     };
   },
   components: {
+    ActionDisplayDialog,
     ActivityCenter,
     TimelineArView,
     TimelineNormalView,
     TimelineDialogs,
   },
   data() {
-    return createTimelineViewState();
+    return { ...createTimelineViewState(), actionDisplayOpen: false };
   },
   created() {
     this.initializeTimelineAnalytics();
@@ -1122,7 +1128,26 @@ export default {
     },
 
     async initTimeLine() {
-      return initTimeLineUtil(this);
+      const draft = takeComposerDraft(this.$route);
+      const generation = this.captureTimelineLifecycle();
+      await initTimeLineUtil(this);
+      if (!draft || !this.timelineResourcesReady || !this.canApplyTimelineRequest(generation)) return;
+      if (!draft.replyTo) {
+        await this.showEditPostDialog(null, false, [], undefined, draft);
+        return;
+      }
+      try {
+        const { data } = await chatApi.fetchDetail({
+          room_id: this.$store.getters.roomId, post_id: draft.replyTo, isGuest: !this.$store.getters.userIsLogin,
+        });
+        if (!this.canApplyTimelineRequest(generation) || data?._id !== draft.replyTo ||
+            this.dialogs.reply.edit.visible || this.dialogs.post.edit.visible) return;
+        await this.showEditReplyDialog(data, null, null, null, draft);
+      } catch {
+        if (this.canApplyTimelineRequest(generation)) this.$store.dispatch('doUpdateErrorMessage', {
+          message: this.$t('投稿の取得に失敗しました'),
+        });
+      }
     },
 
     connectInitialSocket() {
@@ -1300,6 +1325,8 @@ export default {
 <style>
 /* タイムライン全体の配置 */
 .timeline-page {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   overflow: hidden;

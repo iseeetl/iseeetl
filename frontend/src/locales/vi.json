@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Mẫu câu",
+    "always": "Thao tác luôn hiển thị",
+    "choose": "Chọn thao tác luôn hiển thị",
+    "all": "Hiện tất cả",
+    "reset": "Khôi phục mặc định",
+    "input": "Mở khi bắt đầu viết",
+    "emoji": "Biểu tượng cảm xúc",
+    "phrases": "Nhóm từ",
+    "tags": "Thao tác hàng loạt với thẻ",
+    "actionLabels": "Hiện tên biểu tượng",
+    "follow": "Thông báo cuộc trò chuyện",
+    "copy": "Sao chép thẻ",
+    "temporary": "Không thể lưu cài đặt hiển thị trong trình duyệt này"
+  },
   "supplementTitle": {
+    "inputLabel": "Tiêu đề (tùy chọn, tối đa 50 ký tự)",
     "label": "Tiêu đề",
     "settingLabel": "Tiêu đề thông tin bổ sung",
     "hint": "Không bắt buộc, tối đa 50 ký tự. Nếu để trống, tiêu đề mặc định có tên người dùng sẽ được hiển thị.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Tải hình ảnh xuống",
   "音声をダウンロード": "Tải âm thanh xuống",
   "動画をダウンロード": "Tải video xuống",
+  "編集に戻る": "Tiếp tục chỉnh sửa",
+  "破棄する": "Bỏ thay đổi",
   "破棄": "Bỏ đi",
   "編集中のコンテンツは失われます": "Nội dung bạn đang chỉnh sửa sẽ bị mất",
   "投稿する内容がありません": "Không có nội dung để đăng",
@@ -882,6 +900,10 @@
     "notifications": "Cài đặt thông báo"
   },
   "timelineSettingDialog": {
+    "headings": "Tiêu đề",
+    "date": "Ngày",
+    "actions": "Nút thao tác",
+    "kickButton": "Nút mời người dùng ra",
     "showActionButtons": "Hiện các nút trả lời, bày tỏ cảm xúc và thao tác khác",
     "speech": "Đọc thành tiếng",
     "displayItems": "Mục hiển thị"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Ngôn ngữ văn bản",
-    "hint": "Chọn ngôn ngữ của văn bản. Khi lưu thay đổi, bản dịch sẽ được tạo lại. Ngôn ngữ giao diện không đổi.",
     "unknown": "Không xác định (chọn ngôn ngữ)",
     "edit": "Sửa ngôn ngữ văn bản",
-    "permissionHint": "Người dùng đã đăng nhập có thể sửa ngôn ngữ mà không thay đổi nội dung.",
     "saved": "Đã sửa ngôn ngữ. Bản dịch sẽ được cập nhật.",
     "original": "Văn bản gốc"
   }

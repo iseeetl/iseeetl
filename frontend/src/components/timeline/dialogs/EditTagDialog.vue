@@ -1,5 +1,6 @@
 <template>
   <BaseEditDialog
+    class="tag-choice-dialog"
     :visible="visible"
     :sending="sending"
     title-id="edit_tag_dialog_title"
@@ -18,14 +19,14 @@
     @opened="openedDialog"
     @closed="closedDialog"
   >
-    <div class="edit-input-field">
+    <div class="tag-choice-body">
       <fieldset>
         <legend class="tag-heading">
-          <span class="tag-heading-content">
-            <span>{{ $t('タグ') }}</span>
-            <span class="tag-action-row">
+          <span class="tag-heading-content tag-toolbar">
+            <span class="screen-reader-only">{{ $t('タグ') }}</span>
+            <span class="tag-action-row compact-tag-actions">
               <UiButton
-                appearance="filled"
+                appearance="text" density="dense"
                 tone="neutral"
                 :disabled="sending"
                 data-testid="dialog-edit-tag-clear"
@@ -34,7 +35,7 @@
                 {{ $t('クリア') }}
               </UiButton>
               <UiButton
-                appearance="filled"
+                appearance="text" density="dense"
                 tone="neutral"
                 :disabled="!hasCopiedTags || sending"
                 data-testid="dialog-edit-tag-paste"
@@ -45,12 +46,12 @@
             </span>
           </span>
         </legend>
-        <div class="tag-options">
+        <div class="setting-grid tag-options">
           <label
             v-for="roomTag in [...selectableRoomTags].sort((a, b) => a.order - b.order)"
             :key="roomTag._id"
             :for="tagCheckboxId(roomTag._id)"
-            class="tag-option"
+            class="setting-choice tag-option"
           >
             <input
               type="checkbox"
@@ -70,12 +71,11 @@
   <ConfirmDialog
     :dialog-visible="discardConfirmVisible"
     :title="$t('確認')"
-    :message="$t('編集中のコンテンツは失われます')"
-    :confirm-label="$t('破棄')"
-    :cancel-label="$t('キャンセル')"
+    :message="$t('変更内容を破棄しますか？')"
+    :confirm-label="$t('破棄する')"
+    :cancel-label="$t('編集に戻る')"
     confirm-tone="danger"
-    confirm-icon="delete"
-    :actions-adjacent="true"
+    text-actions
     :close-on-escape="true"
     :close-on-backdrop="true"
     @confirm="confirmDiscard"
@@ -271,26 +271,5 @@ export default {
 };
 </script>
 
-<style scoped src="@/styles/tag-options.css"></style>
-<style scoped>
-.tag-heading {
-  width: 100%;
-}
-.tag-heading-content,
-.tag-action-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-.tag-heading-content {
-  justify-content: space-between;
-}
-.tag-action-row {
-  gap: 8px;
-}
-.tag-action-row :deep(.ui-button) {
-  margin: 0;
-  font-size: 14px;
-}
-</style>
+<style scoped src="@/styles/setting-choices.css"></style>
+<style scoped src="@/styles/tag-choice-dialog.css"></style>
