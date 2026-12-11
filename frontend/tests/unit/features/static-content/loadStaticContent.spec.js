@@ -30,7 +30,7 @@ describe('静的文書の読込', () => {
     vi.unstubAllGlobals();
   });
 
-  it('ViteのURL一覧から16言語・5種類の文書に対応するファイルを一意に選ぶ', async () => {
+  it('ViteのURL一覧から17言語・5種類の文書に対応するファイルを一意に選ぶ', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(response('<h2>利用規約</h2>'));
     vi.stubGlobal('fetch', fetchImpl);
 

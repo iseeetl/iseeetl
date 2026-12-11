@@ -60,25 +60,8 @@ describe('ヘルプ内容の表示', () => {
     expect(wrapper.vm.contentHtml).to.equal('<h2>help</h2>');
   });
 
-  it('対応する16言語ごとのヘルプHTMLを取得する', async () => {
-    const supportedLocales = [
-      'de',
-      'en',
-      'es',
-      'fr',
-      'he',
-      'hi',
-      'it',
-      'ja',
-      'ko',
-      'pt',
-      'ru',
-      'sv',
-      'tr',
-      'uk',
-      'vi',
-      'zh',
-    ];
+  it('全対応言語のヘルプHTMLを取得する', async () => {
+    const supportedLocales = LANGUAGES.map(({ value }) => value);
     global.fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve('<p>help</p>') });
 
     for (const locale of supportedLocales) {
@@ -120,7 +103,7 @@ describe('ヘルプ内容の表示', () => {
             '<section class="help-section" id="topic" aria-label="topic label">' +
               '<h1>title</h1><h2>heading</h2><table><thead><tr><th scope="col">head</th></tr></thead></table>' +
               '<a href="https://example.com/help" target="_blank" rel="noopener noreferrer">help</a>' +
-              '<a href="mailto:help@example.com">mail</a><a href="tel:+81000000000">tel</a>' +
+              '<a href="mailto:?subject=Help">mail</a><a href="tel:+81000000000">tel</a>' +
               '</section>'
           ),
       });
@@ -136,7 +119,7 @@ describe('ヘルプ内容の表示', () => {
     expect(wrapper.vm.contentHtml).to.include('href="https://example.com/help"');
     expect(wrapper.vm.contentHtml).to.include('target="_blank"');
     expect(wrapper.vm.contentHtml).to.include('rel="noopener noreferrer"');
-    expect(wrapper.vm.contentHtml).to.include('href="mailto:help@example.com"');
+    expect(wrapper.vm.contentHtml).to.include('href="mailto:?subject=Help"');
     expect(wrapper.vm.contentHtml).to.include('href="tel:+81000000000"');
   });
 

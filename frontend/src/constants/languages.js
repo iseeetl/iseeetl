@@ -15,4 +15,5 @@ export const LANGUAGES = [
   { value: 'de', label: 'ドイツ語' },
   { value: 'tr', label: 'トルコ語' },
   { value: 'he', label: 'ヘブライ語' },
+  { value: 'id', label: 'インドネシア語' },
 ];

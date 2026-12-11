@@ -20,6 +20,7 @@ const FLOOR_TARGET_LANGUAGE_IDS = [
   'de',
   'tr',
   'he',
+  'id',
 ];
 
 const imageStateControls = (imageState) => {
@@ -326,8 +327,7 @@ const createRoom = (browser, title) => {
 const ensureFloorAndRoom = (browser, options) => {
   const floorId = (options && options.floorId) || '';
   const roomId = (options && options.roomId) || '';
-  const editorMail = (options && options.editorMail) || '';
-  const editorPassword = (options && options.editorPassword) || '';
+  const { editorMail: mail = '', editorPassword: password = '' } = options || {};
 
   if (floorId && roomId) {
     browser.globals.roleTestIds = { floorId, roomId, created: false };
@@ -340,7 +340,7 @@ const ensureFloorAndRoom = (browser, options) => {
   let createdFloorId = '';
   let createdRoomId = '';
 
-  loginByForm(browser, { mail: editorMail, password: editorPassword });
+  loginByForm(browser, { mail, password });
   waitForUserRole(browser, 'Editor');
   openFloorList(browser);
   createFloor(browser, floorTitle);

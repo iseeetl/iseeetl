@@ -16,6 +16,7 @@ const ALLOWED_LANGUAGES = Object.freeze([
   'de',
   'tr',
   'he',
+  'id',
 ]);
 
 module.exports = { ALLOWED_LANGUAGES };

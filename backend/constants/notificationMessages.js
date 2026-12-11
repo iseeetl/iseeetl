@@ -17,6 +17,7 @@ const LOCALIZED_HEADINGS = {
   uk: ['До вашої публікації додано інформацію', 'До вашої відповіді додано інформацію', 'Додано інформацію, що відповідає вашому фільтру', 'Опубліковано допис, що відповідає вашому фільтру', 'Відповідь відповідає вашому фільтру', 'Додано нову відповідь', 'У дописі, на який ви відповідали, з’явилася нова відповідь'],
   de: ['Zu deinem Beitrag wurden Informationen hinzugefügt', 'Zu deiner Antwort wurden Informationen hinzugefügt', 'Ein zu deinem Filter passender Zusatz wurde hinzugefügt', 'Ein zu deinem Filter passender Beitrag wurde veröffentlicht', 'Eine Antwort entspricht deinem Filter', 'Eine neue Antwort wurde hinzugefügt', 'Ein Beitrag, auf den du geantwortet hast, hat eine neue Antwort'],
   tr: ['Gönderinize ek bilgi eklendi', 'Yanıtınıza ek bilgi eklendi', 'Filtrenizle eşleşen ek bilgi eklendi', 'Filtrenizle eşleşen bir gönderi yayımlandı', 'Bir yanıt filtrenizle eşleşti', 'Yeni bir yanıt eklendi', 'Yanıtladığınız bir gönderiye yeni yanıt geldi'],
+  id: ['Informasi ditambahkan ke kiriman Anda', 'Informasi ditambahkan ke balasan Anda', 'Informasi baru sesuai dengan filter Anda', 'Kiriman baru sesuai dengan filter Anda', 'Balasan sesuai dengan filter Anda', 'Ada balasan baru', 'Ada balasan baru dalam utas yang Anda balas'],
   he: ['נוסף מידע לפוסט שלך', 'נוסף מידע לתגובה שלך', 'נוסף מידע התואם למסנן שלך', 'פורסם פוסט התואם למסנן שלך', 'תגובה תואמת למסנן שלך', 'נוספה תגובה חדשה', 'נוספה תגובה חדשה לפוסט שהגבת עליו'],
 };
 

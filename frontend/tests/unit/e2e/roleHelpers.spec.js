@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import { LANGUAGES } from '@/constants/languages.js';
 
 const {
   buildFloorExpectedControls,
@@ -20,11 +21,13 @@ describe('E2Eのロール別操作', () => {
   it('翻訳先が明示された場合だけ全言語入力要素を厳密に検証する', () => {
     const controls = buildFloorExpectedControls({
       ...baseOptions,
-      targetLangs: ['ja'],
+      targetLangs: ['ja', 'id'],
     });
     const languageControls = controls.filter(({ selector }) => /^#[a-z]{2}$/.test(selector));
 
-    expect(languageControls).to.have.lengthOf(16);
+    expect(languageControls.map(({ selector }) => selector).sort())
+      .to.deep.equal(LANGUAGES.map(({ value }) => '#' + value).sort());
+    expect(languageControls.find(({ selector }) => selector === '#id').value).to.equal(true);
     expect(languageControls.find(({ selector }) => selector === '#ja').value).to.equal(true);
     expect(languageControls.find(({ selector }) => selector === '#en').value).to.equal(false);
   });

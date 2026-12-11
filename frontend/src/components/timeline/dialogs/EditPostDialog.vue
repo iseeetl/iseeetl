@@ -1492,6 +1492,8 @@ export default {
 }
 
 .acc-fieldset {
+  /* 長い翻訳でもタグ操作列を枠内でスクロールできるようにする。 */
+  min-inline-size: 0;
   border: 1px solid #ddd;
   border-radius: 4px;
   padding: 8px 8px 12px;

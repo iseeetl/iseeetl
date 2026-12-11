@@ -25,6 +25,31 @@ describe('translationのサービス', () => {
   });
 
   test.each([
+    ['translateTag', { name: '学校' }, 'name', 'sekolah'],
+    ['translateQuickTextGroup', { title: 'あいさつ' }, 'content', 'Salam'],
+    ['translateQuickTextItem', { label: 'ありがとう' }, 'content', 'Terima kasih'],
+  ])('%s はインドネシア語を翻訳先に含め、原文言語と重複を除く', async (method, input, key, translated) => {
+    canTranslate.mockResolvedValue(true);
+    translateText.mockResolvedValue([translated]);
+    const result = await translationService[method]('u1', { ...input, lang: 'ja' }, ['ja', 'id', 'id']);
+    expect(translateText).toHaveBeenCalledTimes(1);
+    expect(translateText).toHaveBeenCalledWith({
+      contents: Object.values(input), sourceLanguageCode: 'ja', targetLanguageCode: 'id',
+    });
+    expect(result).toEqual([{ user: 'u1', lang: 'id', [key]: translated }]);
+  });
+
+  test('インドネシア語の投稿本文を日本語に翻訳する', async () => {
+    canTranslate.mockResolvedValue(true);
+    translateText.mockResolvedValue(['ありがとう']);
+    const result = await translationService.translateContent('u1', 'Terima kasih', 'id', ['ja', 'id']);
+    expect(translateText).toHaveBeenCalledWith({
+      contents: ['Terima kasih'], sourceLanguageCode: 'id', targetLanguageCode: 'ja',
+    });
+    expect(result).toEqual([{ user: 'u1', guest_id: null, lang: 'ja', content: 'ありがとう' }]);
+  });
+
+  test.each([
     ['translateTitleAndDescription', () => translationService.translateTitleAndDescription('u1', 'title', 'desc', 'ja', ['en'])],
     ['translateTag', () => translationService.translateTag('u1', { name: 'tag', lang: 'ja' }, ['en'])],
     ['translateQuickTextGroup', () => translationService.translateQuickTextGroup('u1', { title: 'group', lang: 'ja' }, ['en'])],

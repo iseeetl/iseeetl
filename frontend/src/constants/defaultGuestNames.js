@@ -5,6 +5,7 @@ export const DEFAULT_GUEST_NAMES = Object.freeze({
   fr: 'Invité',
   he: 'אורח',
   hi: 'अतिथि',
+  id: 'Tamu',
   it: 'Ospite',
   ja: 'ゲスト',
   ko: '게스트',
