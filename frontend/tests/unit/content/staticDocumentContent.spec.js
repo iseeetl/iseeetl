@@ -58,7 +58,7 @@ describe('公開する静的文書の内容', () => {
     });
   });
 
-  it('全16言語に5種類の安全な本文断片を配置する', () => {
+  it('全17言語に5種類の安全な本文断片を配置する', () => {
     LANGUAGES.forEach(({ value: locale }) => {
       STATIC_DOCUMENT_NAMES.forEach((contentName) => {
         const filePath = contentPath(locale, contentName);

@@ -15,6 +15,7 @@ describe('表示言語の決定', () => {
   });
 
   it('navigator.languagesを優先してブラウザ言語を解決する', () => {
+    expect(resolveBrowserLocale({ languages: ['id-ID', 'en'], language: 'ja' })).to.equal('id');
     expect(resolveBrowserLocale({ languages: ['TR-tr'], language: 'fr' })).to.equal('tr');
     expect(resolveBrowserLocale({ languages: [], language: 'de-DE' })).to.equal('de');
     expect(resolveBrowserLocale({})).to.equal('en');

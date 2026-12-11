@@ -31,7 +31,7 @@
 
 ### 本文の表示
 
-- 16言語すべてに`frontend/src/content/static/{lang}/cookie.html`を配置する
+- 17言語すべてに`frontend/src/content/static/{lang}/cookie.html`を配置する
 - 本文の取得、フォールバック、サニタイズ、読み込み中・失敗時の表示は[言語別の静的HTML](../style-and-i18n.md#言語別の静的html)に従う
 - 各言語は本文内にH1を置かず、機能必須Cookie／ブラウザ保存、GA4、第三者サービス、利用者による管理の4節を同じ順序で配置する
 - GA4の節は、送信する情報と送信しない情報の区分、サイトサービス改善という利用目的、保持・削除、Google公式情報へのリンクを説明する

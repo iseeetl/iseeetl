@@ -5,7 +5,7 @@
 - この文書は、製品が使用するCookie・ブラウザ保存と、ブラウザまたはバックエンドから第三者サービスへ送信する情報をまとめる。
 - Cookie／Storageの内部キーとAnalyticsの送信順序・イベント／パラメータ・管理設定はこの文書で管理する。
 - APIの取得処理は[APIクライアント](api.md#google-analytics公開設定identity-api)、一時状態は[状態管理](state.md#google-analyticsのアプリ内状態)、画面遷移は[ルーティング](routing.md#google-analyticsのページ計測)を参照する。
-- 利用者向けの公開本文は、これらを平易な情報区分と利用目的へまとめた16言語の`frontend/src/content/static/{lang}/cookie.html`、確認手順は[Cookieポリシー](../../manual/features/cookie-policy.md)を参照する。
+- 利用者向けの公開本文は、これらを平易な情報区分と利用目的へまとめた17言語の`frontend/src/content/static/{lang}/cookie.html`、確認手順は[Cookieポリシー](../../manual/features/cookie-policy.md)を参照する。
 
 Cookieポリシーの表示と確認操作は[表示・導線契約](#表示導線契約)に従う。正式な提供地域やUser-ID利用条件を満たさない環境では、バックエンドのGoogle Analytics機能と公開設定を有効にしない。
 

@@ -6,6 +6,7 @@ import es from './locales/es.json';
 import fr from './locales/fr.json';
 import he from './locales/he.json';
 import hi from './locales/hi.json';
+import id from './locales/id.json';
 import it from './locales/it.json';
 import ja from './locales/ja.json';
 import ko from './locales/ko.json';
@@ -24,6 +25,7 @@ export const localeMessages = Object.freeze({
   fr,
   he,
   hi,
+  id,
   it,
   ja,
   ko,
