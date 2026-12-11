@@ -15,8 +15,8 @@
     <template v-if="modelValue.mode === 'tags'">
       <p role="status" v-if="loading">{{ $t('aiVisibility.loading') }}</p>
       <p role="alert" v-else-if="failed">{{ $t('aiVisibility.loadFailed') }}</p>
-      <div v-else class="ai-source-options" role="group" :aria-label="$t('aiVisibility.shownTags')">
-        <label v-for="tag in sourceOptions" :key="tag._id" class="ai-source-option">
+      <div v-else class="ai-source-options setting-grid" role="group" :aria-label="$t('aiVisibility.shownTags')">
+        <label v-for="tag in sourceOptions" :key="tag._id" class="ai-source-option setting-choice">
           <input type="checkbox" :aria-label="$t('aiVisibility.showSource', { tag: sourceName(tag) })" :checked="!modelValue.hiddenTagIds.includes(tag._id)" @change="toggle(tag._id, $event.target.checked)" />
           <span>{{ sourceName(tag) }}</span>
         </label>
@@ -71,10 +71,10 @@ export default {
 };
 </script>
 <style scoped>
-.ai-settings { margin: 20px 0 0; padding: 16px; border: 1px solid #d7c2e9; border-radius: 8px; min-width: 0; }
-.ai-settings legend { font-size: 16px; font-weight: 600; padding: 0 4px; }
-.ai-modes, .ai-source-options { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.ai-mode, .ai-source-option { display: flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%; cursor: pointer; padding: 0; margin: 0; }
+.ai-settings { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ai-settings legend { font-size: 14px; font-weight: 500; padding: 0 0 6px; }
+.ai-modes { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.ai-mode { display: flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%; cursor: pointer; padding: 0; margin: 0; }
 .ai-source-option span { overflow-wrap: anywhere; }
 .ai-settings input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; }
 .ai-help { font-size: 14px; margin: 12px 0; }
@@ -83,6 +83,8 @@ export default {
 @media (max-width: 600px) {
   .ai-modes { display: none; }
   .ai-mobile-mode { display: block; width: 100%; margin-top: 8px; }
-  .ai-settings { padding: 12px; }
+  select.ai-mobile-mode { min-height: 36px; border: 1px solid #a2aaba; border-radius: 6px; }
 }
 </style>
+
+<style scoped src="@/styles/setting-choices.css"></style>

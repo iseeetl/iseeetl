@@ -1,16 +1,16 @@
 <template>
   <span v-if="editable" class="source-language-action">
     <UiTooltip :text="$t('sourceLanguage.edit')">
-      <UiButton class="source-language-edit" appearance="text" tone="neutral" density="dense" icon-only
+      <UiButton class="source-language-edit" appearance="text" tone="neutral" density="dense" :icon-only="!labelled"
         :aria-label="$t('sourceLanguage.edit')" :data-testid="`source-language-edit-${item._id}`" @click.stop="startEdit">
         <UiIcon name="translate" :size="20" />
-      </UiButton>
+      <span v-if="labelled" class="action-label" style="margin-inline-start:4px;color:rgb(195,209,255)">{{ $t('sourceLanguage.edit') }}</span>
+    </UiButton>
     </UiTooltip>
     <BaseEditDialog :visible="editing" :sending="saving" :title-id="`${controlId}-title`"
       :title-text="$t('sourceLanguage.edit')" :confirm-label="$t('managementUi.save')" :cancel-label="$t('キャンセル')"
       :confirm-disabled="!language || language === expected?.lang || conflicted" @opened="focusLanguage"
       @confirm="save" @cancel="editing = false" @closed="editing = false">
-      <p>{{ $t('sourceLanguage.permissionHint') }}</p>
       <p class="original-text" dir="auto" tabindex="0" :aria-label="$t('sourceLanguage.original')">{{ expected?.content }}</p>
       <SourceLanguageField ref="field" v-model="language" :control-id="controlId" :disabled="saving" />
       <p v-if="error" role="alert">{{ error }}</p>
@@ -29,7 +29,7 @@ import UiButton from '@/components/ui/UiButton.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 export default {
   components: { SourceLanguageField, BaseEditDialog, UiTooltip, UiButton, UiIcon },
-  props: { item: { type: Object, required: true }, postId: { type: String, required: true },
+  props: { labelled: Boolean, item: { type: Object, required: true }, postId: { type: String, required: true },
     replyId: String, supplementId: String, roomId: String, readOnly: Boolean },
   setup() { return { controlId: `source-language-${useId()}` }; },
   data() { return { editing: false, saving: false, language: null, expected: null,

@@ -2,9 +2,9 @@
   <div class="select-language">
     <label :for="controlId">{{ $t('言語') }}</label>
     <div>
-      <select :id="controlId" class="input-select" v-model="selectedLang" @change="changeLang">
-        <option v-for="lang in languages" :key="lang.value" :value="lang.value">
-          {{ $t(lang.label, {}, { locale: browserLocale }) }}
+      <select :id="controlId" class="input-select" v-model="selectedLang" :lang="selectedLang || undefined" translate="no" @change="changeLang">
+        <option v-for="lang in languages" :key="lang.value" :value="lang.value" :lang="lang.value" dir="auto">
+          {{ $t(lang.label, {}, { locale: lang.value }) }}
         </option>
       </select>
     </div>
@@ -13,7 +13,6 @@
 
 <script>
 import { LANGUAGES } from '@/constants/languages';
-import { resolveBrowserLocale } from '@/utils/locale';
 
 export default {
   name: 'LanguageSelector',
@@ -38,12 +37,6 @@ export default {
     changeLang() {
       this.$emit('update:modelValue', this.selectedLang);
       this.$emit('change', this.selectedLang);
-    },
-  },
-  computed: {
-    // ブラウザの言語を対応言語へ正規化し、未対応の場合は英語を使用する。
-    browserLocale() {
-      return resolveBrowserLocale(window.navigator);
     },
   },
   watch: {

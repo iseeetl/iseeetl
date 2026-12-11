@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "טקסט מוכן",
+    "always": "פעולות גלויות תמיד",
+    "choose": "בחירת פעולות גלויות תמיד",
+    "all": "הצגת הכול",
+    "reset": "איפוס לברירת המחדל",
+    "input": "פתיחה בעת כתיבה",
+    "emoji": "אימוג׳י",
+    "phrases": "קבוצות מילים",
+    "tags": "פעולות מרובות על תגיות",
+    "actionLabels": "הצגת שמות הסמלים",
+    "follow": "התראות בשרשור",
+    "copy": "העתקת תגיות",
+    "temporary": "שמירת הגדרות התצוגה בדפדפן נכשלה"
+  },
   "supplementTitle": {
+    "inputLabel": "כותרת (רשות, עד 50 תווים)",
     "label": "כותרת",
     "settingLabel": "כותרת המידע הנוסף",
     "hint": "רשות, עד 50 תווים. אם השדה ריק, תוצג כותרת ברירת המחדל עם שם המשתמש.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "הורדת תמונה",
   "音声をダウンロード": "הורדת שמע",
   "動画をダウンロード": "הורדת סרטון",
+  "編集に戻る": "חזרה לעריכה",
+  "破棄する": "מחיקת השינויים",
   "破棄": "בטל",
   "編集中のコンテンツは失われます": "התוכן שבעריכה יימחק",
   "投稿する内容がありません": "אין תוכן לפרסום",
@@ -882,6 +900,10 @@
     "notifications": "הגדרות התראות"
   },
   "timelineSettingDialog": {
+    "headings": "כותרות",
+    "date": "תאריך",
+    "actions": "כפתורי פעולה",
+    "kickButton": "כפתור הרחקת משתמש",
     "showActionButtons": "הצגת כפתורים למענה, להוספת תגובה ולפעולות נוספות",
     "speech": "הקראה",
     "displayItems": "פריטים להצגה"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "שפת הטקסט",
-    "hint": "בחרו את שפת הטקסט. שמירת השינוי תיצור מחדש את התרגומים. שפת הממשק לא תשתנה.",
     "unknown": "לא ידועה (בחרו שפה)",
     "edit": "תיקון שפת הטקסט",
-    "permissionHint": "משתמשים מחוברים יכולים לתקן את השפה בלי לשנות את הטקסט.",
     "saved": "שפת הטקסט תוקנה. התרגומים יעודכנו.",
     "original": "הטקסט המקורי"
   }

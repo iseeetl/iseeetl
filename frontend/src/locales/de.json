@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Textbausteine",
+    "always": "Immer sichtbare Aktionen",
+    "choose": "Immer sichtbare Aktionen wählen",
+    "all": "Alle anzeigen",
+    "reset": "Zurücksetzen",
+    "input": "Beim Verfassen öffnen",
+    "emoji": "Emojis",
+    "phrases": "Wortgruppen",
+    "tags": "Sammelaktionen für Tags",
+    "actionLabels": "Symbole beschriften",
+    "follow": "Thread-Benachrichtigungen",
+    "copy": "Tags kopieren",
+    "temporary": "Anzeigeeinstellungen konnten nicht gespeichert werden"
+  },
   "supplementTitle": {
+    "inputLabel": "Titel (optional, max. 50 Zeichen)",
     "label": "Titel",
     "settingLabel": "Titel der Zusatzinformation",
     "hint": "Optional, bis zu 50 Zeichen. Ohne Eingabe wird die Standardüberschrift mit dem Benutzernamen angezeigt.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Bild herunterladen",
   "音声をダウンロード": "Audio herunterladen",
   "動画をダウンロード": "Video herunterladen",
+  "編集に戻る": "Weiter bearbeiten",
+  "破棄する": "Verwerfen",
   "破棄": "Verwerfen",
   "編集中のコンテンツは失われます": "Der Inhalt, den Sie bearbeiten, geht verloren",
   "投稿する内容がありません": "Es gibt keinen Inhalt zum Posten",
@@ -882,6 +900,10 @@
     "notifications": "Benachrichtigungseinstellungen"
   },
   "timelineSettingDialog": {
+    "headings": "Überschriften",
+    "date": "Datum",
+    "actions": "Aktionsschaltflächen",
+    "kickButton": "Schaltfläche zum Entfernen von Nutzern",
     "showActionButtons": "Schaltflächen für Antworten, Reaktionen und weitere Aktionen anzeigen",
     "speech": "Vorlesen",
     "displayItems": "Angezeigte Elemente"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Sprache des Textes",
-    "hint": "Wählen Sie die Sprache des Textes. Beim Speichern der Änderung werden die Übersetzungen neu erstellt. Die Sprache der Oberfläche bleibt gleich.",
     "unknown": "Unbekannt (Sprache auswählen)",
     "edit": "Textsprache korrigieren",
-    "permissionHint": "Angemeldete Nutzer können die Sprache korrigieren. Der Text bleibt unverändert.",
     "saved": "Textsprache korrigiert. Übersetzungen werden aktualisiert.",
     "original": "Originaltext"
   }

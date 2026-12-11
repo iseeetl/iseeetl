@@ -1,16 +1,17 @@
 <template>
-  <UiDialog ref="dialog" :open="opened" title-id="activity-title" class="ui-dialog--standard activity-panel" @request-close="close" @closed="navigateAfterClose" @opened="restoreActivityList">
+  <UiDialog ref="dialog" :open="opened" title-id="activity-title" class="ui-dialog--standard activity-panel" :class="{ 'activity-settings-dialog': settings }" @request-close="close" @closed="navigateAfterClose" @opened="restoreActivityList">
     <template #title><h2 id="activity-title" class="ui-dialog__heading">{{ $t(settings ? 'activity.settings' : target ? 'activity.target' : 'activity.title') }}</h2></template>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="busy" role="status">{{ $t('postDefaults.loading') }}</p>
-    <template v-if="settings && draft">
-      <p>{{ roomTitle }} · {{ $t('updateNotice.thisRoom') }}</p>
-      <p>{{ $t('activity.deliveryHelp') }}</p>
+    <div v-if="settings && draft" class="notice-settings">
+      <p class="room-scope">{{ roomTitle }} · {{ $t('updateNotice.thisRoom') }}</p>
       <fieldset :disabled="saving">
         <legend>{{ $t('activity.deliverySettings') }}</legend>
-        <label><input type="checkbox" v-model="draft.timelineEnabled" />{{ $t('activity.timelineMaster') }}</label>
-        <div v-for="category in categories" :key="category" class="category">
-          <strong :id="'activity-category-'+category">{{ $t(`activity.${category}`) }}</strong>
+        <div class="setting-grid">
+          <label class="setting-choice master"><input type="checkbox" v-model="draft.timelineEnabled" />{{ $t('activity.timelineMaster') }}</label>
+        </div>
+        <details v-for="category in categories" :key="category" class="setting-fold">
+          <summary :id="'activity-category-'+category">{{ $t(`activity.${category}`) }}</summary>
           <p class="category-help" :id="'activity-help-'+category">{{ $t(`activity.${category}Help`) }}</p>
           <div class="delivery-choices" role="group" :aria-labelledby="'activity-category-'+category" :aria-describedby="'activity-help-'+category">
             <label v-for="channel in ['timeline','push','notify']" :key="channel">
@@ -21,17 +22,25 @@
               </select>
             </label>
           </div>
-        </div>
-        <p>{{ $t('activity.pushHelp') }}</p>
-        <p v-if="draft.preserveOwnNotifications !== false">{{ $t('activity.legacyPreserved') }}</p>
+        </details>
       </fieldset>
       <fieldset :disabled="saving">
         <legend>{{ $t('activity.broadTypes') }}</legend>
-        <label v-for="key in ['reply','alternative','supplement','reaction']" :key="key"><input type="checkbox" v-model="draft.updateTypes[key]" />{{ $t(`activity.${key}`) }}</label>
+        <div class="setting-grid">
+          <label v-for="key in ['reply','alternative','supplement','reaction']" :key="key" class="setting-choice">
+            <input type="checkbox" v-model="draft.updateTypes[key]" />{{ $t(`activity.${key}`) }}
+          </label>
+        </div>
       </fieldset>
-      <p>{{ $t('activity.contextHelp') }}</p>
-      <p>{{ $t('activity.visibilityHelp') }}</p>
-    </template>
+      <p v-if="draft.preserveOwnNotifications !== false">{{ $t('activity.legacyPreserved') }}</p>
+      <details class="setting-fold">
+        <summary>{{ $t('説明') }}</summary>
+        <p>{{ $t('activity.deliveryHelp') }}</p>
+        <p>{{ $t('activity.pushHelp') }}</p>
+        <p>{{ $t('activity.contextHelp') }}</p>
+        <p>{{ $t('activity.visibilityHelp') }}</p>
+      </details>
+    </div>
     <template v-else-if="target">
       <ActivityTarget v-if="target.available" :value="target" :tags="tags" @gallery="item => $emit('gallery', item)" @navigate="navigateSelectedTarget" />
       <p v-else>{{ $t('postDefaults.unavailable') }}</p>
@@ -286,7 +295,19 @@ export default {
 };
 </script>
 <style scoped>
-.activity-controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}.activity-panel label{display:flex;gap:8px;align-items:center;margin:10px 0}.activity-panel input{width:18px;height:18px}.activity-panel fieldset{border:1px solid #788399;margin:12px 0;padding:12px}.activity-panel select{font:inherit;max-width:100%;padding:6px}.category{border-bottom:1px solid #9a9a9a;padding:12px 0}.category strong{display:block}.category-help{margin:4px 0;font-size:inherit}.delivery-choices{display:flex;gap:8px 16px;flex-wrap:wrap}.delivery-choices label{min-height:32px}.activity-list article{border-bottom:1px solid #778399}.activity-list button{display:block;width:100%;text-align:start;font:inherit;background:transparent;color:inherit;border:0;padding:12px;cursor:pointer}.activity-list .unread{border-inline-start:4px solid #3768ac}.activity-list time{display:block;font-size:12px}.activity-list p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.activity-list .preview-button{width:auto;padding:6px 12px;font-size:inherit}.activity-list button:focus-visible{outline:3px solid #486ad4;outline-offset:-3px}
+.activity-controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}.activity-controls label { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+.activity-controls input { width: 18px; height: 18px; }
+:global(.activity-settings-dialog .ui-dialog__content) { padding: 4px 14px 10px; }
+:global(.activity-settings-dialog .ui-dialog__actions) { padding: 6px 10px; border-top: 1px solid #d7dce4; }
+.notice-settings { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.notice-settings p { font-size: 13px; margin: 0 0 10px; color: #47566b; }
+.notice-settings fieldset { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
+.notice-settings legend { margin-bottom: 8px; padding: 0; font-size: 16px; font-weight: 600; }
+.notice-settings .master { grid-column: 1 / -1; margin-bottom: 8px; }
+.delivery-choices { display: grid; gap: 6px; }
+.delivery-choices label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 6px; }
+.delivery-choices select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; font: inherit; padding: 4px; border: 1px solid #a2aaba; border-radius: 6px; }
+.activity-list article{border-bottom:1px solid #778399}.activity-list button{display:block;width:100%;text-align:start;font:inherit;background:transparent;color:inherit;border:0;padding:12px;cursor:pointer}.activity-list .unread{border-inline-start:4px solid #3768ac}.activity-list time{display:block;font-size:12px}.activity-list p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.activity-list .preview-button{width:auto;padding:6px 12px;font-size:inherit}.activity-list button:focus-visible{outline:3px solid #486ad4;outline-offset:-3px}
 
 :global(.activity-panel .ui-dialog__actions) {
   flex-wrap: wrap;
@@ -298,3 +319,5 @@ export default {
   overflow-wrap: anywhere;
 }
 </style>
+
+<style scoped src="@/styles/setting-choices.css"></style>

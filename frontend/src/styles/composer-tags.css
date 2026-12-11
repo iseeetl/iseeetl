@@ -1,0 +1,32 @@
+.edit-input-field.composer-tags { padding: 4px 6px; }
+.composer-tags .acc-fieldset { display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr) auto; align-items: start; column-gap: 4px; min-width: 0; }
+.composer-tags .acc-legend-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: #304865;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 500;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.composer-tags .acc-legend-toggle:disabled { cursor: default; }
+.composer-tags .acc-panel, .composer-tags :deep(.acc-panel .tag-group:not(.original-order)) { display: contents; }
+.composer-tags :deep(.tag-options) { min-width: 0; }
+.composer-tags :deep(.legend-with-buttons) { grid-column: 1 / -1; margin: 0; }
+.composer-tags :deep(.tag-group:not(.original-order) .tag-options) { gap: 2px 8px; padding-block: 0; }
+.composer-tags :deep(.tag-options > .tag-option) {
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.composer-tags :deep(.tag-option input) { margin: 0; }

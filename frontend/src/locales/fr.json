@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Phrases types",
+    "always": "Actions toujours visibles",
+    "choose": "Choisir les actions toujours visibles",
+    "all": "Tout afficher",
+    "reset": "Réinitialiser",
+    "input": "Ouvrir à la rédaction",
+    "emoji": "Émojis",
+    "phrases": "Groupes de mots",
+    "tags": "Actions groupées sur les tags",
+    "actionLabels": "Afficher les libellés des icônes",
+    "follow": "Notifications du fil",
+    "copy": "Copier les tags",
+    "temporary": "Impossible d’enregistrer les préférences dans ce navigateur"
+  },
   "supplementTitle": {
+    "inputLabel": "Titre (facultatif, 50 caractères max.)",
     "label": "Titre",
     "settingLabel": "Titre de l’information complémentaire",
     "hint": "Facultatif, 50 caractères maximum. Si ce champ est vide, le titre par défaut avec le nom de l’utilisateur est affiché.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Télécharger l’image",
   "音声をダウンロード": "Télécharger l’audio",
   "動画をダウンロード": "Télécharger la vidéo",
+  "編集に戻る": "Continuer à modifier",
+  "破棄する": "Abandonner",
   "破棄": "Jeter",
   "編集中のコンテンツは失われます": "Le contenu que vous modifiez sera perdu",
   "投稿する内容がありません": "Il n'y a pas de contenu à publier",
@@ -882,6 +900,10 @@
     "notifications": "Paramètres de notification"
   },
   "timelineSettingDialog": {
+    "headings": "Titres",
+    "date": "Date",
+    "actions": "Boutons d’action",
+    "kickButton": "Bouton d’exclusion",
     "showActionButtons": "Afficher les boutons de réponse, de réaction et d’autres actions",
     "speech": "Lecture à voix haute",
     "displayItems": "Éléments affichés"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Langue du texte",
-    "hint": "Sélectionnez la langue du texte. Enregistrer la modification recrée les traductions, sans changer la langue de l’interface.",
     "unknown": "Inconnue (sélectionnez une langue)",
     "edit": "Corriger la langue du texte",
-    "permissionHint": "Toute personne connectée peut corriger la langue sans modifier le texte.",
     "saved": "Langue corrigée. Les traductions seront mises à jour.",
     "original": "Texte original"
   }

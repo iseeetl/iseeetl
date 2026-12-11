@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Hazır metin",
+    "always": "Her zaman görünen işlemler",
+    "choose": "Her zaman görünen işlemleri seç",
+    "all": "Tümünü göster",
+    "reset": "Varsayılanlara dön",
+    "input": "Yazarken aç",
+    "emoji": "Emoji",
+    "phrases": "Kelime grupları",
+    "tags": "Toplu etiket işlemleri",
+    "actionLabels": "Simge adlarını göster",
+    "follow": "Konuşma bildirimleri",
+    "copy": "Etiketleri kopyala",
+    "temporary": "Görünüm ayarları bu tarayıcıda kaydedilemedi"
+  },
   "supplementTitle": {
+    "inputLabel": "Başlık (isteğe bağlı, en fazla 50 karakter)",
     "label": "Başlık",
     "settingLabel": "Ek bilgi başlığı",
     "hint": "İsteğe bağlı, en fazla 50 karakter. Boş bırakılırsa kullanıcı adını içeren varsayılan başlık gösterilir.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Görseli indir",
   "音声をダウンロード": "Sesi indir",
   "動画をダウンロード": "Videoyu indir",
+  "編集に戻る": "Düzenlemeye devam et",
+  "破棄する": "Değişiklikleri sil",
   "破棄": "İptal et",
   "編集中のコンテンツは失われます": "Düzenlenen içerik kaybolacak",
   "投稿する内容がありません": "Gönderilecek içerik yok",
@@ -882,6 +900,10 @@
     "notifications": "Bildirim ayarları"
   },
   "timelineSettingDialog": {
+    "headings": "Başlıklar",
+    "date": "Tarih",
+    "actions": "İşlem düğmeleri",
+    "kickButton": "Kullanıcıyı çıkarma düğmesi",
     "showActionButtons": "Yanıt, tepki ve diğer işlemler için düğmeleri göster",
     "speech": "Sesli okuma",
     "displayItems": "Görüntülenen öğeler"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Metin dili",
-    "hint": "Metnin dilini seçin. Değişiklik kaydedildiğinde çeviriler yeniden oluşturulur. Arayüz dili değişmez.",
     "unknown": "Bilinmiyor (bir dil seçin)",
     "edit": "Metnin dilini düzelt",
-    "permissionHint": "Giriş yapan kullanıcılar metni değiştirmeden dilini düzeltebilir.",
     "saved": "Metnin dili düzeltildi. Çeviriler güncellenecek.",
     "original": "Özgün metin"
   }

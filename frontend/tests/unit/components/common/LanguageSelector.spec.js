@@ -14,23 +14,6 @@ const makeTranslateMock = () => {
   return { translate, calls };
 };
 
-const withNavigatorProps = (overrides) => {
-  const originals = {};
-  for (const k of Object.keys(overrides)) {
-    const desc = Object.getOwnPropertyDescriptor(window.navigator, k) || { configurable: true };
-    originals[k] = desc;
-    Object.defineProperty(window.navigator, k, {
-      configurable: true,
-      get: () => overrides[k],
-    });
-  }
-  return () => {
-    for (const [k, d] of Object.entries(originals)) {
-      Object.defineProperty(window.navigator, k, d);
-    }
-  };
-};
-
 describe('言語選択（LanguageSelector）', () => {
   it('既定のcontrolIdでラベルとselectを関連付ける', () => {
     const { translate } = makeTranslateMock();
@@ -73,15 +56,14 @@ describe('言語選択（LanguageSelector）', () => {
 
     expect(calls.length).to.equal(LANGUAGES.length + 1);
     expect(calls[0]).to.deep.equal({ key: '言語', named: undefined, locale: undefined });
-    const localeUsed = wrapper.vm.browserLocale;
-    calls.slice(1).forEach((c) => {
-      expect(c.named).to.deep.equal({});
-      expect(c.locale).to.equal(localeUsed);
+    LANGUAGES.forEach(({ value, label }, index) => {
+      expect(calls[index + 1]).to.deep.equal({ key: label, named: {}, locale: value });
+      expect(options[index].attributes('value')).to.equal(value);
+      expect(options[index].attributes('lang')).to.equal(value);
+      expect(options[index].attributes('dir')).to.equal('auto');
+      expect(options[index].text()).to.equal(`${label}:${value}`);
     });
-
-    const texts = options.map((o) => o.text().trim());
-    const expected = LANGUAGES.map((l) => `${l.label}:${localeUsed}`);
-    expect(texts).to.deep.equal(expected);
+    expect(wrapper.get('select').attributes('translate')).to.equal('no');
   });
 
   it('言語を選択するとchangeイベントで新しい言語を通知する', async () => {
@@ -100,6 +82,7 @@ describe('言語選択（LanguageSelector）', () => {
     await select.setValue(next);
 
     expect(wrapper.vm.selectedLang).to.equal(next);
+    expect(select.attributes('lang')).to.equal(next);
     expect(wrapper.emitted()['update:modelValue']).to.deep.equal([[next]]);
     expect(wrapper.emitted().change).to.exist;
     expect(wrapper.emitted().change[0]).to.deep.equal([next]);
@@ -121,75 +104,32 @@ describe('言語選択（LanguageSelector）', () => {
     expect(wrapper.vm.selectedLang).to.equal(b);
   });
 
-  it('ブラウザの優先言語の先頭を使い、小文字化して地域コードを除く', () => {
-    const restore = withNavigatorProps({ languages: ['JA-JP'], language: 'en-US' });
-    const { translate } = makeTranslateMock();
-    const wrapper = shallowMount(LanguageSelector, {
-      props: { modelValue: null },
-      mocks: { $t: translate },
-    });
-    expect(wrapper.vm.browserLocale).to.equal('ja');
-    restore();
+  it('未選択の間は選択欄に言語を固定しない', () => {
+    const wrapper = shallowMount(LanguageSelector, { mocks: { $t: makeTranslateMock().translate } });
+    expect(wrapper.get('select').attributes('lang')).to.equal(undefined);
   });
 
-  it('優先言語の一覧がなければnavigator.languageを使う', () => {
-    const restore = withNavigatorProps({ languages: undefined, language: 'de-DE' });
-    const { translate } = makeTranslateMock();
-    const wrapper = shallowMount(LanguageSelector, {
-      props: { modelValue: null },
-      mocks: { $t: translate },
-    });
-    expect(wrapper.vm.browserLocale).to.equal('de');
-    restore();
-  });
-
-  it('ブラウザの言語を取得できない場合は英語を使う', () => {
-    const restore = withNavigatorProps({ languages: undefined, language: undefined });
-    const { translate } = makeTranslateMock();
-    const wrapper = shallowMount(LanguageSelector, {
-      props: { modelValue: null },
-      mocks: { $t: translate },
-    });
-    expect(wrapper.vm.browserLocale).to.equal('en');
-    restore();
-  });
-
-  it('ブラウザの言語が未対応なら英語を使う', () => {
-    const restore = withNavigatorProps({ languages: ['nl-NL'], language: 'nl-NL' });
-    const { translate } = makeTranslateMock();
-    const wrapper = shallowMount(LanguageSelector, {
-      props: { modelValue: null },
-      mocks: { $t: translate },
-    });
-    expect(wrapper.vm.browserLocale).to.equal('en');
-    restore();
-  });
-
-  it('表示言語を変えても言語の選択肢はブラウザの言語で表示する', async () => {
-    const restore = withNavigatorProps({ languages: ['en-US'], language: 'en-US' });
+  it('画面言語の変更は欄のラベルに反映し、各言語名は自称を維持する', async () => {
     const i18n = createApplicationI18n({ locale: 'ja' });
-
-    try {
-      const wrapper = shallowMount(LanguageSelector, {
-        props: { modelValue: 'ja' },
-        global: {
-          plugins: [i18n],
-        },
-      });
-
-      expect(wrapper.findAll('option')).to.have.lengthOf(LANGUAGES.length);
-      expect(wrapper.find('label').text()).to.equal('言語');
-      expect(wrapper.find('option[value="ja"]').text()).to.equal('Japanese');
-      expect(wrapper.find('option[value="en"]').text()).to.equal('English');
-
-      i18n.global.locale.value = 'he';
+    const wrapper = shallowMount(LanguageSelector, {
+      props: { modelValue: 'ja' },
+      global: { plugins: [i18n] },
+    });
+    const names = () => wrapper.findAll('option').map(option => option.text());
+    const initial = names();
+    expect(initial).to.have.lengthOf(LANGUAGES.length);
+    expect(wrapper.get('option[value="ja"]').text()).to.equal('日本語');
+    expect(wrapper.get('option[value="en"]').text()).to.equal('English');
+    expect(wrapper.get('option[value="ko"]').text()).to.equal('한국어');
+    expect(wrapper.get('option[value="he"]').text()).to.equal('עברית');
+    expect(wrapper.get('option[value="id"]').text()).to.equal('Bahasa Indonesia');
+    for (const [locale, label] of [['ja', '言語'], ['id', 'Bahasa'], ['he', 'שפה']]) {
+      i18n.global.locale.value = locale;
+      await wrapper.setProps({ modelValue: locale });
       await wrapper.vm.$nextTick();
-
-      expect(wrapper.find('label').text()).to.equal('שפה');
-      expect(wrapper.find('option[value="ja"]').text()).to.equal('Japanese');
-      expect(wrapper.find('option[value="en"]').text()).to.equal('English');
-    } finally {
-      restore();
+      expect(wrapper.get('label').text()).to.equal(label);
+      expect(wrapper.get('select').attributes('lang')).to.equal(locale);
+      expect(names()).to.deep.equal(initial);
     }
   });
 });

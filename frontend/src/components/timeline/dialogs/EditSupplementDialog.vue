@@ -32,8 +32,8 @@
         <UiField
           v-slot="{ controlAttrs }"
           control-id="supplement_title"
-          :label="$t('supplementTitle.label')"
-          :description="$t('supplementTitle.hint')"
+          :label="$t('supplementTitle.inputLabel')"
+          stacked
           :invalid="v$.title.$dirty && v$.title.$invalid"
           :error="v$.title.$dirty && v$.title.$invalid ? $t('supplementTitle.invalid') : ''"
         >
@@ -141,56 +141,9 @@
             />
         </div>
       </div>
-      <div class="edit-input-field" v-if="hasQuickTextGroups">
-        <div class="quicktext-accordion">
-          <fieldset
-            v-for="(g, quickTextIndex) in sortedQuickTextGroups"
-            :key="'qt_group_' + g._id"
-            :class="['acc-fieldset', { 'is-collapsed': !isQuickTextOpen(g._id) }]"
-          >
-            <legend class="acc-legend">
-              <UiButton
-                class="acc-legend-toggle"
-                density="dense"
-                icon-only
-                :aria-label="quickTextToggleLabel(g, quickTextIndex)"
-                :aria-expanded="isQuickTextOpen(g._id) ? 'true' : 'false'"
-                :aria-controls="qtPanelId(g._id)"
-                :disabled="sending || recording"
-                :title="isQuickTextOpen(g._id) ? $t('閉じる') : $t('開く')"
-                @click.stop="toggleQuickText(g._id)"
-              >
-                <UiIcon :name="isQuickTextOpen(g._id) ? 'expand_less' : 'expand_more'" />
-              </UiButton>
-              <button
-                type="button"
-                class="acc-legend-title acc-legend-title-button"
-                :aria-expanded="isQuickTextOpen(g._id) ? 'true' : 'false'"
-                :aria-controls="qtPanelId(g._id)"
-                :disabled="sending || recording"
-                :data-testid="'dialog-edit-supplement-quicktext-title-toggle-' + g._id"
-                @click="toggleQuickText(g._id)"
-              >
-                {{ groupTitle(g) }}
-              </button>
-            </legend>
-
-            <div class="acc-panel" :id="qtPanelId(g._id)" v-show="isQuickTextOpen(g._id)">
-              <div class="template-button-area">
-                <button
-                  v-for="it in itemsFor(g._id)"
-                  :key="'qt_item_' + it._id"
-                  class="template-button"
-                  @click="selectQuickTextItem(it)"
-                  :disabled="sending || recording"
-                >
-                  {{ itemLabel(it) }}
-                </button>
-              </div>
-            </div>
-          </fieldset>
-        </div>
-      </div>
+      <ComposerPickers v-if="visible && pickerGroups.length" :key="pickerSession"
+        :groups="pickerGroups" :initial="displayPrefs" :disabled="sending || recording || transcribing"
+        @phrase="selectQuickTextItem" />
 
       <template #input-actions>
         <MobileComposerTools v-if="$store.getters.userIsLogin"
@@ -216,11 +169,11 @@
     <ConfirmDialog
       :dialogVisible="confirmVisible"
       :sending="sending"
-      :title="$t('破棄')"
-      :message="$t('編集中のコンテンツは失われます')"
-      :confirm-label="$t('破棄')"
-      :cancel-label="$t('キャンセル')"
-      actions-adjacent
+      :title="$t('確認')"
+      :message="$t('変更内容を破棄しますか？')"
+      :confirm-label="$t('破棄する')"
+      :cancel-label="$t('編集に戻る')"
+      text-actions
       @confirm="onPressDoneConfirmButton"
       @cancel="onPressCancelConfirmButton"
       @close="closedConfirm"
@@ -230,11 +183,13 @@
 </template>
 
 <script>
+import { quickTextGroupsMixin } from '../inputs/quickTextGroups';
 import SourceLanguageField from '@/components/timeline/SourceLanguageField.vue';
 import { editorSubmissionMixin } from '@/features/analytics/editorSubmission.js';
 import { supplementContentLimit, SUPPLEMENT_CONTENT_LIMIT } from '@/features/timeline/supplementLength';
 import { isValidSupplementTitle, supplementTitleLanguage } from '@/features/timeline/supplementTitle';
-import { useId } from 'vue';
+import ComposerPickers from '../inputs/ComposerPickers.vue';
+import { displayPreferencesMixin } from '../displayPreferences';
 import chatApi from '@/api/chat';
 import { buildSupplementCreate, buildSupplementPatch } from '@/api/postPayload';
 import uploadApi from '@/api/upload';
@@ -279,17 +234,16 @@ import UiField from '@/components/ui/UiField.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 
 export default {
-  mixins: [editorSubmissionMixin],
+  mixins: [editorSubmissionMixin, displayPreferencesMixin, quickTextGroupsMixin],
   emits: ['close', 'content-saved', 'quick-text-inserted'],
   name: 'EditSupplementDialog',
   setup() {
-    const accordionId = useId();
     return {
       v$: useOptionsVuelidate(),
-      accIds: { media: `edit-supplement-${accordionId}-media` },
     };
   },
   components: {
+    ComposerPickers,
     SourceLanguageField,
     MobileComposerTools,
     CameraCaptureDialog,
@@ -369,13 +323,6 @@ export default {
     lang() {
       return (this.$i18n && this.$i18n.locale) || 'ja';
     },
-    sortedQuickTextGroups() {
-      const arr = Array.isArray(this.roomQuickTextGroups) ? this.roomQuickTextGroups.filter(g => !g.is_emoji) : [];
-      return arr.sort((a, b) => (a.order || 0) - (b.order || 0));
-    },
-    hasQuickTextGroups() {
-      return this.sortedQuickTextGroups.length > 0;
-    },
   },
   data() {
     return {
@@ -422,8 +369,7 @@ export default {
       waveformVisible: false,
       recordingTimeoutId: null,
 
-      accordion: { media: true },
-      quickTextExpanded: Object.create(null), // グループIDごとの開閉状態（trueで開く）
+      pickerSession: 0,
 
       visible: this.dialogVisible,
       confirmVisible: false,
@@ -451,6 +397,7 @@ export default {
       this.visible = true;
     },
     openedDialog() {
+      this.pickerSession += 1;
       this.sourceLanguage = this.supplementValue ? (this.supplementValue.lang ?? null) : this.$i18n.locale;
       this.mutationBaseline = this.supplementValue ? JSON.parse(JSON.stringify(this.supplementValue)) : null;
       this.postIdLocal = this.postId;
@@ -642,42 +589,6 @@ export default {
       }
     },
 
-    isAccordionOpen(key) {
-      return !!this.accordion[key];
-    },
-    toggleAccordion(key) {
-      this.accordion[key] = !this.isAccordionOpen(key);
-    },
-    groupTitle(g) {
-      if (!g) return '';
-      if (g.lang === this.lang) return g.title || '';
-      const tr = Array.isArray(g.translations) ? g.translations.find((t) => t.lang === this.lang) : null;
-      return (tr && tr.content) || g.title || '';
-    },
-    quickTextToggleLabel(g, index) {
-      const action = this.isQuickTextOpen(g._id) ? this.$t('閉じる') : this.$t('開く');
-      return `${this.groupTitle(g)} ${index + 1} ${action}`;
-    },
-    itemsFor(groupId) {
-      const list = this.roomQuickTextItemsByGroup && this.roomQuickTextItemsByGroup[groupId];
-      return Array.isArray(list) ? [...list].sort((a, b) => (a.order || 0) - (b.order || 0)) : [];
-    },
-    itemLabel(it) {
-      if (!it) return '';
-      if (it.lang === this.lang) return it.label || '';
-      const tr = Array.isArray(it.translations) ? it.translations.find((t) => t.lang === this.lang) : null;
-      return (tr && tr.content) || it.label || '';
-    },
-    qtPanelId(groupId) {
-      return 'acc-qt-panel-supplement-' + String(groupId);
-    },
-    isQuickTextOpen(groupId) {
-      const v = this.quickTextExpanded[groupId];
-      return typeof v === 'boolean' ? v : true; // 開閉状態が未設定のグループは、開いた状態にする。
-    },
-    toggleQuickText(groupId) {
-      this.quickTextExpanded[groupId] = !this.isQuickTextOpen(groupId);
-    },
     getContentTextarea() {
       return this.$refs.supplementContentRef || null;
     },
@@ -748,6 +659,7 @@ export default {
 
     onContentBlur(event) {
       this.updateContentSelection(event);
+      if (!this.content && event?.relatedTarget?.closest?.('.composer-pickers')) return;
       this.v$.content.$touch();
     },
 
@@ -1118,62 +1030,4 @@ export default {
 .composer-comment-tools { position: absolute; bottom: 4px; inset-inline-end: 4px; z-index: 3; }
 .timeline-comment-field :deep(textarea) { padding-bottom: 52px; }
 .composer-attachment-preview { margin-top: 4px; }
-
-.acc-fieldset {
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  padding: 8px 8px 12px;
-  margin-bottom: 8px;
-}
-.acc-legend {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  width: 100%;
-  margin-bottom: 0;
-}
-.acc-legend-title {
-  font-weight: 600;
-}
-.acc-legend-title-button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  color: inherit;
-  cursor: pointer;
-  text-align: start;
-}
-.acc-legend-title-button:disabled {
-  cursor: default;
-}
-.acc-legend-toggle {
-  margin-inline-start: 0;
-}
-.acc-fieldset.is-collapsed {
-  padding-block: 6px 0;
-  padding-inline: 6px 8px;
-  margin-bottom: 6px;
-}
-.acc-fieldset.is-collapsed .acc-legend {
-  margin-bottom: 0;
-}
-.template-button-area {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.template-button {
-  word-wrap: break-word;
-  max-width: 240px;
-  background: #eee;
-  border: 1px solid #666;
-  border-radius: 4px;
-  padding: 4px;
-  cursor: pointer;
-}
-.template-button:hover,
-.template-button:focus {
-  background-color: #f2f2f2;
-}
 </style>

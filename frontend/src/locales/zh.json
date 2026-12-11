@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "常用语",
+    "always": "始终显示的操作",
+    "choose": "选择始终显示的操作",
+    "all": "全部显示",
+    "reset": "恢复默认设置",
+    "input": "输入时默认展开",
+    "emoji": "表情符号",
+    "phrases": "单词分组",
+    "tags": "标签批量操作",
+    "actionLabels": "显示图标名称",
+    "follow": "会话通知",
+    "copy": "复制标签",
+    "temporary": "无法在此浏览器中保存显示设置"
+  },
   "supplementTitle": {
+    "inputLabel": "标题（选填，最多50字）",
     "label": "标题",
     "settingLabel": "附加信息标题",
     "hint": "选填，最多50个字符。留空时显示包含用户名的默认标题。",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "下载图片",
   "音声をダウンロード": "下载音频",
   "動画をダウンロード": "下载视频",
+  "編集に戻る": "继续编辑",
+  "破棄する": "放弃更改",
   "破棄": "放弃",
   "編集中のコンテンツは失われます": "你正在编辑的内容会丢失",
   "投稿する内容がありません": "没有内容",
@@ -882,6 +900,10 @@
     "notifications": "通知设置"
   },
   "timelineSettingDialog": {
+    "headings": "标题",
+    "date": "日期",
+    "actions": "操作按钮",
+    "kickButton": "移出用户按钮",
     "showActionButtons": "显示回复、表情回应等操作按钮",
     "speech": "朗读",
     "displayItems": "显示项目"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "正文语言",
-    "hint": "选择正文使用的语言。保存更改后会重新生成译文，不会更改界面语言。",
     "unknown": "未知（请选择语言）",
     "edit": "更正正文语言",
-    "permissionHint": "登录用户可以更正正文语言。此操作不会修改正文内容。",
     "saved": "正文语言已更正。翻译将更新。",
     "original": "原文"
   }

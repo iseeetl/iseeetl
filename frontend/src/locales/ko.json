@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "상용구",
+    "always": "항상 표시할 작업",
+    "choose": "항상 표시할 작업 선택",
+    "all": "모두 표시",
+    "reset": "기본값으로 복원",
+    "input": "입력할 때 열기",
+    "emoji": "이모지",
+    "phrases": "단어 그룹",
+    "tags": "태그 일괄 작업",
+    "actionLabels": "아이콘 이름 표시",
+    "follow": "스레드 알림",
+    "copy": "태그 복사",
+    "temporary": "이 브라우저에 표시 설정을 저장할 수 없습니다"
+  },
   "supplementTitle": {
+    "inputLabel": "제목(선택, 최대 50자)",
     "label": "제목",
     "settingLabel": "추가 정보 제목",
     "hint": "선택 사항, 50자 이내. 비워 두면 사용자 이름이 포함된 기본 제목이 표시됩니다.",
@@ -111,7 +127,7 @@
   "英語": "영어",
   "中国語": "중국인",
   "ポルトガル語": "포르투갈 인",
-  "韓国語": "한국인",
+  "韓国語": "한국어",
   "ベトナム語": "베트남어",
   "フランス語": "프랑스 국민",
   "スペイン語": "스페인의",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "이미지 다운로드",
   "音声をダウンロード": "오디오 다운로드",
   "動画をダウンロード": "동영상 다운로드",
+  "編集に戻る": "계속 편집",
+  "破棄する": "변경 사항 버리기",
   "破棄": "버리다",
   "編集中のコンテンツは失われます": "편집 중인 콘텐츠가 손실됩니다.",
   "投稿する内容がありません": "게시할 콘텐츠가 없습니다",
@@ -882,6 +900,10 @@
     "notifications": "알림 설정"
   },
   "timelineSettingDialog": {
+    "headings": "제목",
+    "date": "날짜",
+    "actions": "작업 버튼",
+    "kickButton": "사용자 강제 퇴장 버튼",
     "showActionButtons": "답글, 반응 등의 작업 버튼 표시",
     "speech": "읽어주기",
     "displayItems": "표시 항목"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "본문 언어",
-    "hint": "본문에 사용된 언어입니다. 변경 후 저장하면 번역을 다시 만듭니다. 화면 언어는 바뀌지 않습니다.",
     "unknown": "알 수 없음 (언어 선택)",
     "edit": "본문 언어 수정",
-    "permissionHint": "로그인한 사용자는 본문 언어를 수정할 수 있습니다. 본문 내용은 바뀌지 않습니다.",
     "saved": "본문 언어를 수정했습니다. 번역을 업데이트합니다.",
     "original": "원문"
   }

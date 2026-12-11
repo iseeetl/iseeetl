@@ -201,142 +201,25 @@
             />
         </div>
       </div>
-      <div class="edit-input-field">
-        <fieldset :class="['acc-fieldset', { 'is-collapsed': !isAccordionOpen('reaction') }]">
-          <legend class="acc-legend">
-            <UiButton
-              class="acc-legend-toggle"
-              density="dense"
-              icon-only
-              :aria-label="$t('絵文字') + ' ' + (isAccordionOpen('reaction') ? $t('閉じる') : $t('開く'))"
-              :aria-expanded="isAccordionOpen('reaction') ? 'true' : 'false'"
-              :aria-controls="accIds.reaction"
-              :disabled="sending || recording"
-              :title="isAccordionOpen('reaction') ? $t('閉じる') : $t('開く')"
-              @click.stop="toggleAccordion('reaction')"
-            >
-              <UiIcon :name="isAccordionOpen('reaction') ? 'expand_less' : 'expand_more'" />
-            </UiButton>
-            <button
-              type="button"
-              class="acc-legend-title acc-legend-title-button"
-              :aria-expanded="isAccordionOpen('reaction') ? 'true' : 'false'"
-              :aria-controls="accIds.reaction"
-              :disabled="sending || recording"
-              data-testid="dialog-edit-reply-reaction-title-toggle"
-              @click="toggleAccordion('reaction')"
-            >
-              {{ $t('絵文字') }}
-            </button>
-          </legend>
-
-          <div class="acc-panel" :id="accIds.reaction" v-show="isAccordionOpen('reaction')">
-            <div class="reaction-group">
-              <UiButton
-                v-for="reaction in reactionTypes"
-                :key="reaction.type"
-                density="dense"
-                icon-only
-                :aria-label="$t('絵文字') + ': ' + (reaction.label || $t(reaction.type))"
-                :disabled="sending || recording"
-                @click="insertReaction(reaction.emoji)"
-              >
-                {{ reaction.emoji }}
-              </UiButton>
-              <!-- 「ゲストはリアクションのみ」の場合も、選択内容をクリアできるようにする。 -->
-              <UiButton
-                v-if="isGuestReactionOnly"
-                class="reaction-clear-button"
-                appearance="filled"
-                tone="neutral"
-                density="dense"
-                :disabled="sending || recording"
-                @click="clearContent"
-              >
-                {{ $t('クリア') }}
-              </UiButton>
-            </div>
-          </div>
-        </fieldset>
-      </div>
-      <div class="edit-input-field" v-if="!isGuestReactionOnly && hasQuickTextGroups">
-        <div class="quicktext-accordion">
-          <fieldset
-            v-for="(g, quickTextIndex) in sortedQuickTextGroups"
-            :key="'qt_group_' + g._id"
-            :class="['acc-fieldset', { 'is-collapsed': !isQuickTextOpen(g._id) }]"
+      <ComposerPickers v-if="visible && (reactionTypes.length || pickerGroups.length || isGuestReactionOnly)"
+        :key="pickerSession" :groups="pickerGroups" :reactions="reactionTypes" :initial="displayPrefs"
+        :guest="isGuestReactionOnly" :disabled="sending || recording || transcribing"
+        @reaction="insertReaction" @phrase="selectQuickTextItem" @clear="clearContent" />
+      <div class="edit-input-field composer-tags" v-if="!isGuestReactionOnly">
+        <div class="acc-fieldset" role="group" :aria-label="$t('タグ')">
+          <button
+            type="button"
+            class="acc-legend-toggle"
+            :aria-label="$t('タグ') + ' ' + (isAccordionOpen('tags') ? $t('閉じる') : $t('開く'))"
+            :aria-expanded="isAccordionOpen('tags') ? 'true' : 'false'"
+            :aria-controls="accIds.tags"
+            :disabled="sending || recording"
+            data-testid="dialog-edit-reply-tags-title-toggle"
+            @click.stop="toggleAccordion('tags')"
           >
-            <legend class="acc-legend">
-              <UiButton
-                class="acc-legend-toggle"
-                density="dense"
-                icon-only
-                :aria-label="quickTextToggleLabel(g, quickTextIndex)"
-                :aria-expanded="isQuickTextOpen(g._id) ? 'true' : 'false'"
-                :aria-controls="qtPanelId(g._id)"
-                :disabled="sending || recording"
-                :title="isQuickTextOpen(g._id) ? $t('閉じる') : $t('開く')"
-                @click.stop="toggleQuickText(g._id)"
-              >
-                <UiIcon :name="isQuickTextOpen(g._id) ? 'expand_less' : 'expand_more'" />
-              </UiButton>
-              <button
-                type="button"
-                class="acc-legend-title acc-legend-title-button"
-                :aria-expanded="isQuickTextOpen(g._id) ? 'true' : 'false'"
-                :aria-controls="qtPanelId(g._id)"
-                :disabled="sending || recording"
-                :data-testid="'dialog-edit-reply-quicktext-title-toggle-' + g._id"
-                @click="toggleQuickText(g._id)"
-              >
-                {{ groupTitle(g) }}
-              </button>
-            </legend>
-
-            <div class="acc-panel" :id="qtPanelId(g._id)" v-show="isQuickTextOpen(g._id)">
-              <div class="template-button-area">
-                <button
-                  v-for="it in itemsFor(g._id)"
-                  :key="'qt_item_' + it._id"
-                  class="template-button"
-                  @click="selectQuickTextItem(it)"
-                  :disabled="sending || recording"
-                >
-                  {{ itemLabel(it) }}
-                </button>
-              </div>
-            </div>
-          </fieldset>
-        </div>
-      </div>
-      <div class="edit-input-field" v-if="!isGuestReactionOnly">
-        <fieldset :class="['acc-fieldset', { 'is-collapsed': !isAccordionOpen('tags') }]">
-          <legend class="acc-legend">
-            <UiButton
-              class="acc-legend-toggle"
-              density="dense"
-              icon-only
-              :aria-label="$t('タグ') + ' ' + (isAccordionOpen('tags') ? $t('閉じる') : $t('開く'))"
-              :aria-expanded="isAccordionOpen('tags') ? 'true' : 'false'"
-              :aria-controls="accIds.tags"
-              :disabled="sending || recording"
-              :title="isAccordionOpen('tags') ? $t('閉じる') : $t('開く')"
-              @click.stop="toggleAccordion('tags')"
-            >
-              <UiIcon :name="isAccordionOpen('tags') ? 'expand_less' : 'expand_more'" />
-            </UiButton>
-            <button
-              type="button"
-              class="acc-legend-title acc-legend-title-button"
-              :aria-expanded="isAccordionOpen('tags') ? 'true' : 'false'"
-              :aria-controls="accIds.tags"
-              :disabled="sending || recording"
-              data-testid="dialog-edit-reply-tags-title-toggle"
-              @click="toggleAccordion('tags')"
-            >
-              {{ $t('タグ') }}
-            </button>
-          </legend>
+            <UiIcon :name="isAccordionOpen('tags') ? 'expand_less' : 'expand_more'" :size="18" data-testid="dialog-edit-reply-tags-toggle" />
+            <span class="acc-legend-title">{{ $t('タグ') }}</span>
+          </button>
           <div class="acc-panel" :id="accIds.tags" v-show="isAccordionOpen('tags')">
             <tag-selector
               v-model="roomTagsSelected"
@@ -351,7 +234,7 @@
               :recording="recording"
             />
           </div>
-        </fieldset>
+        </div>
       </div>
 
 
@@ -406,30 +289,31 @@
     <ConfirmDialog
       :dialogVisible="confirmVisible"
       :sending="sending"
-      :title="$t('破棄')"
-      :message="$t('編集中のコンテンツは失われます')"
-      :confirm-label="$t('破棄')"
-      :cancel-label="$t('キャンセル')"
-      actions-adjacent
+      :title="$t('確認')"
+      :message="$t('変更内容を破棄しますか？')"
+      :confirm-label="$t('破棄する')"
+      :cancel-label="$t('編集に戻る')"
+      text-actions
       @confirm="onPressDoneConfirmButton"
       @cancel="onPressCancelConfirmButton"
       @close="closedConfirm"
     />
 
-    <LoginRequiredDialog
-      :dialogVisible="loginConfirmVisible"
-      :show-cancel="false"
-      :title="$t('ログインが必要です')"
-      :confirmLabel="$t('閉じる')"
-      @closed="onLoginConfirmClosed"
-      @confirm="onLoginConfirmOk"
-    >
-    </LoginRequiredDialog>
+    <ConfirmDialog v-if="loginConfirmVisible" class="guest-action-login" :dialog-visible="true"
+      :title="$t(loginMediaTitle)" :message="$t('ログインが必要です')"
+      :cancel-label="$t('キャンセル')" :confirm-label="$t('ログイン')" confirm-tone="primary"
+      text-actions close-on-escape close-on-backdrop
+      cancel-test-id="guest-media-cancel" confirm-test-id="guest-media-login"
+      @confirm="onLoginConfirmOk" @closed="onLoginConfirmClosed" />
     <CameraCaptureDialog :open="cameraVisible" :initial-mode="cameraMode" @close="cameraVisible = false" @capture="onCameraCapture" />
   </div>
 </template>
 
 <script>
+import { guestTranslationTargets } from '@/features/timeline/guestTranslationTargets';
+import { quickTextGroupsMixin } from '../inputs/quickTextGroups';
+import ComposerPickers from '../inputs/ComposerPickers.vue';
+import { displayPreferencesMixin } from '@/components/timeline/displayPreferences';
 import SourceLanguageField from '@/components/timeline/SourceLanguageField.vue';
 import TimelineImage from '@/components/timeline/TimelineImage.vue';
 import { SUPPLEMENT_CONTENT_LIMIT } from '@/features/timeline/supplementLength';
@@ -475,7 +359,7 @@ import TimelineText from '@/components/timeline/TimelineText.vue';
 
 import TagSelector from '@/components/timeline/inputs/TagSelector.vue';
 import WaveformRecord from '@/components/timeline/inputs/WaveformRecord.vue';
-import LoginRequiredDialog from '@/components/timeline/dialogs/LoginRequiredDialog.vue';
+import { loginFromComposer, restoreComposerDraft } from '@/features/timeline/guestMediaLogin';
 import TimelineEditorDialog from '@/components/timeline/dialogs/TimelineEditorDialog.vue';
 import { showSnackbar } from '@/utils/snackbar';
 import { handleAuthError as handleAuthErrorUtil } from '@/utils/authError';
@@ -488,7 +372,7 @@ import UiField from '@/components/ui/UiField.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 
 export default {
-  mixins: [editorSubmissionMixin],
+  mixins: [editorSubmissionMixin, displayPreferencesMixin, quickTextGroupsMixin],
   emits: ['close', 'content-saved', 'quick-text-inserted'],
   name: 'EditReplyDialog',
   setup() {
@@ -496,13 +380,13 @@ export default {
     return {
       v$: useOptionsVuelidate(),
       accIds: {
-        reaction: `edit-reply-${accordionId}-reaction`,
         tags: `edit-reply-${accordionId}-tags`,
         media: `edit-reply-${accordionId}-media`,
       },
     };
   },
   components: {
+    ComposerPickers,
     SourceLanguageField,
     TimelineImage,
     MobileComposerTools,
@@ -511,7 +395,6 @@ export default {
     MediaInput,
     TagSelector,
     TimelineText,
-    LoginRequiredDialog,
     TimelineEditorDialog,
     UiAvatar,
     UiButton,
@@ -597,13 +480,6 @@ export default {
     lang() {
       return (this.$i18n && this.$i18n.locale) || 'ja';
     },
-    sortedQuickTextGroups() {
-      const arr = Array.isArray(this.roomQuickTextGroups) ? this.roomQuickTextGroups.filter(g => !g.is_emoji) : [];
-      return arr.sort((a, b) => (a.order || 0) - (b.order || 0));
-    },
-    hasQuickTextGroups() {
-      return this.sortedQuickTextGroups.length > 0;
-    },
   },
   data() {
     return {
@@ -660,9 +536,11 @@ export default {
       confirmVisible: false,
 
       loginConfirmVisible: false,
+      loginMediaTitle: 'composerSource.fileShort',
+      loginDraft: null,
 
-      accordion: { reaction: true, tags: true, media: true },
-      quickTextExpanded: Object.create(null), // グループIDごとの開閉状態（trueで開く）
+      pickerSession: 0,
+      accordion: { tags: true, media: true },
 
       cameraVisible: false,
       cameraMode: 'photo',
@@ -697,12 +575,14 @@ export default {
       };
     },
 
-    openAndFocus() {
+    openAndFocus(draft = null) {
+      this.loginDraft = draft;
       this.visible = true;
     },
     openedDialog() {
       this.sourceLanguage = this.replyValue?.lang || this.$i18n.locale;
       this.mutationBaseline = this.replyValue ? JSON.parse(JSON.stringify(this.replyValue)) : null;
+      this.pickerSession += 1;
       document.addEventListener('keydown', this.handleEditorShortcut);
 
       this.post = this.postValue;
@@ -750,6 +630,8 @@ export default {
         this.tagSource = 'clear';
       }
 
+      restoreComposerDraft(this, 'roomTagsSelected');
+
       // 初期フォーカスは共通ダイアログに任せ、入力状態の設定ではフォーカスを動かさない。
     },
 
@@ -768,7 +650,7 @@ export default {
     async toggleRecording() {
       if (this.mediaBusy || this.sending) return;
       if (this.isGuest) {
-        this.onGuestMediaAttempt();
+        this.onGuestMediaAttempt('voice');
         return;
       }
       if (this.recording) {
@@ -1013,42 +895,8 @@ export default {
       }
     },
 
-    isAccordionOpen(key) {
-      return !!this.accordion[key];
-    },
-    toggleAccordion(key) {
-      this.accordion[key] = !this.isAccordionOpen(key);
-    },
-    groupTitle(g) {
-      if (!g) return '';
-      if (g.lang === this.lang) return g.title || '';
-      const tr = Array.isArray(g.translations) ? g.translations.find((t) => t.lang === this.lang) : null;
-      return (tr && tr.content) || g.title || '';
-    },
-    quickTextToggleLabel(g, index) {
-      const action = this.isQuickTextOpen(g._id) ? this.$t('閉じる') : this.$t('開く');
-      return `${this.groupTitle(g)} ${index + 1} ${action}`;
-    },
-    itemsFor(groupId) {
-      const list = this.roomQuickTextItemsByGroup && this.roomQuickTextItemsByGroup[groupId];
-      return Array.isArray(list) ? [...list].sort((a, b) => (a.order || 0) - (b.order || 0)) : [];
-    },
-    itemLabel(it) {
-      if (!it) return '';
-      if (it.lang === this.lang) return it.label || '';
-      const tr = Array.isArray(it.translations) ? it.translations.find((t) => t.lang === this.lang) : null;
-      return (tr && tr.content) || it.label || '';
-    },
-    qtPanelId(groupId) {
-      return 'acc-qt-panel-reply-' + String(groupId);
-    },
-    isQuickTextOpen(groupId) {
-      const v = this.quickTextExpanded[groupId];
-      return typeof v === 'boolean' ? v : true; // 開閉状態が未設定のグループは、開いた状態にする。
-    },
-    toggleQuickText(groupId) {
-      this.quickTextExpanded[groupId] = !this.isQuickTextOpen(groupId);
-    },
+    isAccordionOpen(key) { return !!this.accordion[key]; },
+    toggleAccordion(key) { this.accordion[key] = !this.isAccordionOpen(key); },
     selectQuickTextItem(item) {
       const label = this.itemLabel(item);
       if (!label) return;
@@ -1227,7 +1075,7 @@ export default {
         room_tags: this.submittableRoomTagIds,
         animation: this.animation,
         keyup: this.keyup.join(','),
-        target_langs: this.targetLangs,
+        target_langs: guestTranslationTargets(this.targetLangs, this.$store.getters.floorTargetLangs, this.sourceLanguage || this.$i18n.locale),
       };
 
       return chatApi
@@ -1463,13 +1311,15 @@ export default {
       }
     },
 
-    onGuestMediaAttempt() {
+    onGuestMediaAttempt(kind) {
+      this.loginMediaTitle = kind === 'voice' ? 'composerSource.recordShort' : 'composerSource.fileShort';
       // 確認ダイアログの操作と競合しないよう、親のキーリスナーを一時解除する。
       document.removeEventListener('keydown', this.handleEditorShortcut);
 
       this.loginConfirmVisible = true;
     },
     onLoginConfirmClosed(payload = {}) {
+      this.loginConfirmVisible = false;
       // 確認ダイアログを閉じたら、親のフォーカスとキーリスナーを復元する。
       if (this.visible) {
         document.addEventListener('keydown', this.handleEditorShortcut);
@@ -1483,7 +1333,10 @@ export default {
       }
     },
     onLoginConfirmOk() {
-      this.loginConfirmVisible = false;
+      return loginFromComposer(this.$router, this.$route, {
+        content: this.content, sourceLanguage: this.sourceLanguage,
+        tags: [...this.roomTagsSelected], replyTo: this.postId,
+      });
     },
 
     handleHttpError(e, defaultMsgKey = '返信に失敗しました') {
@@ -1525,11 +1378,6 @@ export default {
   filter: grayscale(100%);
 }
 
-.reaction-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
 .reaction-clear-button {
   margin-inline-start: auto !important;
 }
@@ -1664,11 +1512,6 @@ audio {
   margin-bottom: 4px;
   color: rgb(195, 209, 255);
 }
-.template-button-area {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
 .template-button {
   word-wrap: break-word;
   max-width: 240px;
@@ -1683,45 +1526,7 @@ audio {
   background-color: #f2f2f2;
 }
 
-.acc-fieldset {
-  /* 長い翻訳でもタグ操作列を枠内でスクロールできるようにする。 */
-  min-inline-size: 0;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  padding: 8px 8px 12px;
-  margin-bottom: 8px;
-}
-.acc-legend {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  width: 100%;
-  margin-bottom: 0;
-}
-.acc-legend-title {
-  font-weight: 600;
-}
-.acc-legend-title-button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  color: inherit;
-  cursor: pointer;
-  text-align: start;
-}
-.acc-legend-title-button:disabled {
-  cursor: default;
-}
-.acc-legend-toggle {
-  margin-inline-start: 0;
-}
-.acc-fieldset.is-collapsed {
-  padding-block: 6px 0;
-  padding-inline: 6px 8px;
-  margin-bottom: 6px;
-}
-.acc-fieldset.is-collapsed .acc-legend {
-  margin-bottom: 0;
-}
+
 </style>
+
+<style scoped src="@/styles/composer-tags.css"></style>

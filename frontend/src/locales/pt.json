@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "Frases prontas",
+    "always": "Ações sempre visíveis",
+    "choose": "Escolher ações sempre visíveis",
+    "all": "Mostrar tudo",
+    "reset": "Restaurar padrões",
+    "input": "Abrir ao escrever",
+    "emoji": "Emojis",
+    "phrases": "Grupos de palavras",
+    "tags": "Ações em lote para tags",
+    "actionLabels": "Exibir nomes dos ícones",
+    "follow": "Notificações da conversa",
+    "copy": "Copiar tags",
+    "temporary": "Não foi possível salvar as preferências neste navegador"
+  },
   "supplementTitle": {
+    "inputLabel": "Título (opcional, até 50 caracteres)",
     "label": "Título",
     "settingLabel": "Título das informações adicionais",
     "hint": "Opcional, até 50 caracteres. Se estiver vazio, será mostrado o título padrão com o nome do usuário.",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "Baixar imagem",
   "音声をダウンロード": "Baixar áudio",
   "動画をダウンロード": "Baixar vídeo",
+  "編集に戻る": "Continuar editando",
+  "破棄する": "Descartar",
   "破棄": "Descartar",
   "編集中のコンテンツは失われます": "O conteúdo que você está editando será perdido",
   "投稿する内容がありません": "Não há conteúdo para postar",
@@ -882,6 +900,10 @@
     "notifications": "Configurações de notificação"
   },
   "timelineSettingDialog": {
+    "headings": "Títulos",
+    "date": "Data",
+    "actions": "Botões de ação",
+    "kickButton": "Botão para expulsar usuários",
     "showActionButtons": "Mostrar botões de resposta, reação e outras ações",
     "speech": "Leitura em voz alta",
     "displayItems": "Itens exibidos"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "Idioma do texto",
-    "hint": "Selecione o idioma do texto. Ao salvar a alteração, as traduções serão refeitas. O idioma da interface não muda.",
     "unknown": "Desconhecido (selecione um idioma)",
     "edit": "Corrigir o idioma do texto",
-    "permissionHint": "Os usuários conectados podem corrigir o idioma sem alterar o texto.",
     "saved": "Idioma corrigido. As traduções serão atualizadas.",
     "original": "Texto original"
   }

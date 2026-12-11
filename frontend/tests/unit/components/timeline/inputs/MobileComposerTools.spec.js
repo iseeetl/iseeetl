@@ -11,9 +11,25 @@ describe('direct composer shortcuts', () => {
     for(const b of buttons) { expect(b.element.tabIndex).toBe(0);expect(b.attributes('aria-expanded')).toBeUndefined();await b.trigger('click'); }
     expect(w.emitted('choose')).toEqual([['file']]);expect(w.emitted('record')).toHaveLength(1);w.unmount();
   });
-  it('keeps guest buttons operable so the existing login dialog handles all four', async () => {
-    const w=create({locked:true});for(const b of w.findAll('button')) {expect(b.attributes('aria-description')).toBe('ログインが必要です');expect(b.element.disabled).toBe(false);expect(b.classes()).toContain('is-locked');await b.trigger('click');}
-    expect(w.emitted('choose')).toHaveLength(1);expect(w.emitted('record')).toHaveLength(1);w.unmount();
+  it('marks both operable guest buttons as login prompts without starting a recording', async () => {
+    const w = create({ locked: true });
+    const buttons = w.findAll('button');
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect(button.attributes('aria-description')).toBe('ログインが必要です');
+      expect(button.attributes('aria-haspopup')).toBe('dialog');
+      expect(button.attributes('aria-pressed')).toBeUndefined();
+      expect(button.element.disabled).toBe(false);
+      expect(button.classes()).toContain('is-locked');
+      expect(button.find('.locked-icon[aria-hidden="true"] .lock-badge').exists()).toBe(true);
+      await button.trigger('click');
+    }
+    expect(w.emitted('choose')).toEqual([['file']]);
+    expect(w.emitted('record')).toHaveLength(1);
+    await w.setProps({ locked: false });
+    expect(w.find('.lock-badge').exists()).toBe(false);
+    expect(w.find('[aria-haspopup]').exists()).toBe(false);
+    w.unmount();
   });
   it('allows stopping from either microphone toolbar during recording', async () => {
     const w=create({recording:true});expect(w.findAll('button').slice(0,1).every(b=>b.element.disabled)).toBe(true);const stop=w.get('button[aria-label="録音停止"]');expect(stop.element.disabled).toBe(false);expect(stop.attributes('aria-pressed')).toBe('true');await stop.trigger('click');expect(w.emitted('record')).toHaveLength(1);w.unmount();

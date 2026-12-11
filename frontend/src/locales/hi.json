@@ -1,5 +1,21 @@
 {
+  "displayTools": {
+    "quick": "तैयार वाक्य",
+    "always": "हमेशा दिखने वाली क्रियाएँ",
+    "choose": "हमेशा दिखने वाली क्रियाएँ चुनें",
+    "all": "सभी दिखाएँ",
+    "reset": "डिफ़ॉल्ट पर लौटें",
+    "input": "लिखते समय खोलें",
+    "emoji": "इमोजी",
+    "phrases": "शब्द समूह",
+    "tags": "टैग की सामूहिक कार्रवाइयाँ",
+    "actionLabels": "आइकन के नाम दिखाएँ",
+    "follow": "थ्रेड की सूचनाएँ",
+    "copy": "टैग कॉपी करें",
+    "temporary": "इस ब्राउज़र में प्रदर्शन सेटिंग सहेजी नहीं जा सकीं"
+  },
   "supplementTitle": {
+    "inputLabel": "शीर्षक (वैकल्पिक, अधिकतम 50 अक्षर)",
     "label": "शीर्षक",
     "settingLabel": "अतिरिक्त जानकारी का शीर्षक",
     "hint": "वैकल्पिक, अधिकतम 50 अक्षर। खाली छोड़ने पर उपयोगकर्ता के नाम वाला डिफ़ॉल्ट शीर्षक दिखेगा।",
@@ -386,6 +402,8 @@
   "画像をダウンロード": "छवि डाउनलोड करें",
   "音声をダウンロード": "ऑडियो डाउनलोड करें",
   "動画をダウンロード": "वीडियो डाउनलोड करें",
+  "編集に戻る": "संपादन जारी रखें",
+  "破棄する": "बदलाव छोड़ें",
   "破棄": "खारिज करना",
   "編集中のコンテンツは失われます": "आपके द्वारा संपादित की जा रही सामग्री खो जाएगी",
   "投稿する内容がありません": "पोस्ट करने के लिए कोई सामग्री नहीं है",
@@ -882,6 +900,10 @@
     "notifications": "सूचना सेटिंग्स"
   },
   "timelineSettingDialog": {
+    "headings": "शीर्षक",
+    "date": "तारीख",
+    "actions": "कार्रवाई बटन",
+    "kickButton": "उपयोगकर्ता को हटाने का बटन",
     "showActionButtons": "जवाब, प्रतिक्रिया और अन्य कार्रवाइयों के बटन दिखाएँ",
     "speech": "ज़ोर से पढ़ना",
     "displayItems": "दिखाए जाने वाले आइटम"
@@ -896,10 +918,6 @@
     "thisTabHelp": "Select the tags used in this tab’s filter.",
     "originalShort": "Original",
     "previousShort": "Previous",
-    "source": "Source: {source}",
-    "tagsForPost": "Tags for this post",
-    "selectedCount": "Selected tags: {count}",
-    "none": "No tags selected.",
     "invalidOptions": "Some URL display or posting settings could not be applied.",
     "unconfirmed": "Could not confirm the saved post. Your draft is kept. Check the result before sending again.",
     "viewPost": "View post",
@@ -1112,10 +1130,8 @@
   },
   "sourceLanguage": {
     "label": "पाठ की भाषा",
-    "hint": "पाठ में इस्तेमाल की गई भाषा चुनें। बदलाव सहेजने पर अनुवाद फिर से बनाए जाते हैं। स्क्रीन की भाषा नहीं बदलती।",
     "unknown": "अज्ञात (भाषा चुनें)",
     "edit": "पाठ की भाषा सुधारें",
-    "permissionHint": "लॉग इन किए हुए उपयोगकर्ता पाठ बदले बिना उसकी भाषा सुधार सकते हैं।",
     "saved": "भाषा सुधार दी गई है। अनुवाद अपडेट होंगे।",
     "original": "मूल पाठ"
   }

@@ -1,5 +1,5 @@
 <template>
-  <UiField :control-id="controlId" :label="$t('sourceLanguage.label')" :description="$t('sourceLanguage.hint')" stacked>
+  <UiField :control-id="controlId" :label="$t('sourceLanguage.label')" stacked>
     <template #default="{ controlAttrs }">
       <select v-bind="controlAttrs" :value="modelValue || ''" :disabled="disabled"
         @change="$emit('update:modelValue', $event.target.value)">

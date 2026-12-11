@@ -1,7 +1,39 @@
 <template>
-  <div role="group" class="tag-group">
-    <p v-if="showSource && sourceLabel" class="tag-source" data-testid="post-tag-source">{{ $t('postDefaults.source', { source: sourceLabel }) }}</p>
-    <div class="legend-with-buttons">
+  <div role="group" class="tag-group" :class="{ 'original-order': !showSource }">
+    <div class="tag-options">
+      <label
+        v-for="tag in sortedTags"
+        :key="tag._id"
+        class="tag-option"
+        :for="tagCheckboxId(tag._id)"
+      >
+        <input
+          type="checkbox"
+          :id="tagCheckboxId(tag._id)"
+          :data-testid="'tag-selector-checkbox-' + tag._id"
+          :data-tag-id="tag._id"
+          :value="tag._id"
+          :checked="modelValue.includes(tag._id)"
+          @change="onChange($event, tag._id)"
+          :disabled="sending || recording"
+        />
+        <TagName :tag="tag" />
+      </label>
+    </div>
+    <button
+      v-if="showSource"
+      type="button"
+      class="tag-more"
+      :aria-expanded="advancedOpen"
+      :aria-controls="tagActionsId"
+      :aria-label="$t('タグ') + ' · ' + $t('その他')"
+      :title="$t('タグ') + ' · ' + $t('その他')"
+      :disabled="sending || recording"
+      @click="advancedOpen = !advancedOpen"
+    >
+      <UiIcon name="more_horiz" :size="20" />
+    </button>
+    <div v-show="!showSource || advancedOpen" :id="tagActionsId" class="legend-with-buttons">
       <div :class="['tag-actions', { 'tag-actions--sources': showSource }]">
         <button type="button" class="tag-action-button" :aria-pressed="showSource ? source === 'clear' : undefined" @click="clearAll" :disabled="sending || recording">
           {{ $t('クリア') }}
@@ -40,43 +72,28 @@
         </button>
       </div>
     </div>
-
-    <div class="tag-options">
-      <label
-        v-for="tag in sortedTags"
-        :key="tag._id"
-        class="tag-option"
-        :for="tagCheckboxId(tag._id)"
-      >
-        <input
-          type="checkbox"
-          :id="tagCheckboxId(tag._id)"
-          :data-testid="'tag-selector-checkbox-' + tag._id"
-          :data-tag-id="tag._id"
-          :value="tag._id"
-          :checked="modelValue.includes(tag._id)"
-          @change="onChange($event, tag._id)"
-          :disabled="sending || recording"
-        />
-        <TagName :tag="tag" />
-      </label>
-    </div>
   </div>
 </template>
 
 <script>
+import { displayPreferencesMixin } from '@/components/timeline/displayPreferences';
+import UiIcon from '@/components/ui/UiIcon.vue';
 import TagName from '@/components/timeline/inputs/TagName.vue';
 import { useId } from 'vue';
 import TranslationUtil from '@/utils/translationUtil';
 import { showSnackbar } from '@/utils/snackbar';
 
 export default {
-  components: { TagName },
+  mixins: [displayPreferencesMixin],
+  data() { return { advancedOpen: false }; },
+  watch: { 'displayPrefs.tags': { immediate: true, handler(value) { this.advancedOpen = value; } } },
+  components: { TagName, UiIcon },
   name: 'TagSelector',
   emits: ['update:modelValue', 'source-change'],
   setup() {
     const tagCheckboxPrefix = useId();
     return {
+      tagActionsId: `${tagCheckboxPrefix}-tag-actions`,
       tagCheckboxId: (tagId) => `${tagCheckboxPrefix}-tag-checkbox-${tagId}`,
     };
   },
@@ -117,10 +134,6 @@ export default {
     recording: { type: Boolean, default: false },
   },
   computed: {
-    sourceLabel() {
-      const labels = { clear: 'クリア', tab: 'postDefaults.thisTab', original: '元投稿', previous: '前回投稿', paste: '貼り付け' };
-      return labels[this.source] ? this.$t(labels[this.source]) : '';
-    },
     sortedTags: function () {
       if (!this.tags) {
         return [];
@@ -253,10 +266,50 @@ export default {
   cursor: default;
 }
 
-.tag-source { font-size: 13px; margin: 0 0 6px; }
-.tag-actions--sources { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: 2px; }
-.tag-actions--sources .tag-action-button { flex: 1 0 auto; width: auto; padding: 5px 2px; font-size: 14px; white-space: nowrap; min-height: 38px; }
-.tag-actions--sources .tag-action-button[aria-pressed='true'] { background: var(--ui-color-primary); color: white; border-color: #3030a9; box-shadow: inset 0 0 0 1px white; font-weight: 600; }
+.tag-actions--sources { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0; }
+.tag-actions--sources .tag-action-button {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 3px 5px;
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  background: #f4f6fa;
+  color: #304865;
+  border: 1px solid #c4c9d4;
+  border-radius: 5px;
+}
+.tag-actions--sources .tag-action-button:disabled { background: transparent; color: #707987; border-color: #e0e4ec; }
+.tag-actions--sources .tag-action-button[aria-pressed='true'] { background: #eef0ff; color: #242d89; border-color: #7277de; }
 </style>
 
 <style scoped src="@/styles/tag-options.css"></style>
+
+<style scoped>
+.tag-group:not(.original-order) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 4px;
+  align-items: start;
+}
+.tag-group:not(.original-order) .tag-options { padding-block: 6px; }
+.legend-with-buttons { grid-column: 1 / -1; min-width: 0; }
+.tag-more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.tag-more:hover, .tag-more[aria-expanded='true'] { background: rgb(100 120 160 / 16%); }
+.original-order {display:flex; flex-direction:column;}
+.original-order .tag-options {order:1;}
+</style>

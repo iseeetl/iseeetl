@@ -53,8 +53,8 @@
             {{ getLocalDateTime(post.created_at) }}
           </div>
         </div>
-        <div class="text"><TimelineText :content="post.content" /></div>
-        <div class="translate" dir="auto" v-if="needsTranslation(post)">
+        <div class="text" :lang="post.lang || undefined"><TimelineText :content="post.content" /></div>
+        <div class="translate" :lang="translationLanguage(post)" dir="auto" v-if="needsTranslation(post)">
           {{ getContent(post) }}
         </div>
         <div class="tags" v-if="$store.getters.displayTag">
@@ -125,166 +125,189 @@
           />
         </div>
         <div class="action" v-if="!readOnly && $store.getters.displayActionButton">
-          <ThreadSubscriptionButton :post-id="post._id" />
-          <div class="reply-container">
-            <UiTooltip :text="$t('返信')">
-              <UiButton
-                class="small-button reply-add-button"
-                appearance="text"
-                tone="neutral"
-                density="dense"
-                iconOnly
-                :aria-label="$t('{count}件の返信あり 返信する', { count: formatCount(post.replies.length) }, post.replies.length)"
-                data-testid="timeline-post-reply-button"
-                @click.stop="showEditReplyDialog(post, null, $event)"
+          <TimelineActions :has-tags="!!tags?.length" :has-text="!!post.content?.trim()">
+            <template #reply="{ labelled }">
+              <div class="reply-container">
+                <UiTooltip :text="$t('返信')">
+                  <UiButton
+                    class="reply-add-button"
+                    appearance="text"
+                    tone="neutral"
+                    density="dense"
+                    :icon-only="!labelled"
+                    :aria-label="$t('{count}件の返信あり 返信する', { count: formatCount(post.replies.length) }, post.replies.length)"
+                    data-testid="timeline-post-reply-button"
+                    @click.stop="showEditReplyDialog(post, null, $event)"
+                  >
+                    <UiIcon name="reply" class="reply-arrow" :size="20" />
+                    <span v-if="labelled" class="action-label">{{ $t('返信') }}</span>
+                  </UiButton>
+                </UiTooltip>
+                <span v-if="post.replies.length > 0" aria-hidden="true" :class="['reply-count', { 'with-label': labelled }]">{{ formatCount(post.replies.length) }}</span>
+              </div>
+            </template>
+            <template #reaction="{ labelled }">
+              <div class="reaction-container">
+                <div class="reaction-picker-wrapper" v-if="reactionPickerVisible">
+                  <ReactionPicker :target-label="$t('roomEmoji.postTarget')"
+                    ref="reactionPicker"
+                    :pickerId="reactionPickerId"
+                    :reactionPickerVisible="reactionPickerVisible"
+                    :postId="post._id"
+                    :replyId="null"
+                    :supplementId="null"
+                    :reactions="post.reactions ? post.reactions : []"
+                    :isGuestRulesAgreed="isGuestRulesAgreed"
+                    @close="closeReactionPicker"
+                  />
+                </div>
+                <UiTooltip
+                  ref="reactionButtonTooltip"
+                  :text="$t('リアクション')"
+                  :disabled="reactionPickerVisible"
+                >
+                  <UiButton
+                    appearance="text"
+                    tone="neutral"
+                    density="dense"
+                    :icon-only="!labelled"
+                    :aria-label="$t('リアクション')"
+                    :aria-controls="reactionPickerVisible ? reactionPickerId : null"
+                    :aria-expanded="reactionPickerVisible ? 'true' : 'false'"
+                    @click.stop="toggleReactionPicker"
+                  >
+                    <UiIcon name="add_reaction" :size="20" />
+                    <span v-if="labelled" class="action-label">{{ $t('リアクション') }}</span>
+                  </UiButton>
+                </UiTooltip>
+              </div>
+            </template>
+            <template #bell="{ labelled }">
+              <ThreadSubscriptionButton :labelled="labelled" :post-id="post._id" />
+            </template>
+            <template #supplement="{ labelled }">
+              <UiTooltip v-if="$store.getters.userId !== null" :text="$t('情報付加')">
+                <UiButton
+                  appearance="text"
+                  tone="neutral"
+                  density="dense"
+                  :icon-only="!labelled"
+                  :aria-label="$t('情報付加')"
+                  data-testid="timeline-post-supplement-button"
+                  @click.stop="showEditSupplementDialog(post._id, null, null, $event)"
+                >
+                  <UiIcon name="post_add" :size="20" />
+                  <span v-if="labelled" class="action-label">{{ $t('情報付加') }}</span>
+                </UiButton>
+              </UiTooltip>
+            </template>
+            <template #edit="{ labelled }">
+              <UiTooltip
+                v-if="
+                  (post.user !== null && post.user._id === $store.getters.userId) ||
+                  $store.getters.userRole === 'Administrator' ||
+                  $store.getters.roomRole === 'FloorEditor' ||
+                  $store.getters.roomRole === 'FloorMember'
+                "
+                :text="$t('編集')"
               >
-                <UiIcon name="reply" :size="20" />
-              </UiButton>
-            </UiTooltip>
-            <span v-if="post.replies.length > 0" aria-hidden="true" class="reply-count">{{ formatCount(post.replies.length) }}</span>
-          </div>
-
-          <div class="reaction-container">
-            <div class="reaction-picker-wrapper" v-if="reactionPickerVisible">
-              <ReactionPicker :target-label="$t('roomEmoji.postTarget')"
-                ref="reactionPicker"
-                :pickerId="reactionPickerId"
-                :reactionPickerVisible="reactionPickerVisible"
-                :postId="post._id"
-                :replyId="null"
-                :supplementId="null"
-                :reactions="post.reactions ? post.reactions : []"
-                :isGuestRulesAgreed="isGuestRulesAgreed"
-                @close="closeReactionPicker"
-              />
-            </div>
-            <UiTooltip
-              ref="reactionButtonTooltip"
-              :text="$t('リアクション')"
-              :disabled="reactionPickerVisible"
-            >
-              <UiButton
-                appearance="text"
-                tone="neutral"
-                density="dense"
-                iconOnly
-                :aria-label="$t('リアクション')"
-                :aria-controls="reactionPickerVisible ? reactionPickerId : null"
-                :aria-expanded="reactionPickerVisible ? 'true' : 'false'"
-                @click.stop="toggleReactionPicker"
+                <UiButton
+                  appearance="text"
+                  tone="neutral"
+                  density="dense"
+                  :icon-only="!labelled"
+                  :aria-label="$t('編集')"
+                  data-testid="timeline-post-edit-button"
+                  @click.stop="showEditPostDialog(post, false)"
+                >
+                  <UiIcon name="create" :size="20" />
+                  <span v-if="labelled" class="action-label">{{ $t('編集') }}</span>
+                </UiButton>
+              </UiTooltip>
+            </template>
+            <template #language="{ labelled }">
+              <TimelineSourceLanguageEdit :labelled="labelled" :item="post" :post-id="post._id"  :read-only="readOnly" />
+            </template>
+            <template #updateTag="{ labelled }">
+              <UiTooltip v-if="canEditTag(post.user)" :text="$t('タグ更新')">
+                <UiButton
+                  appearance="text"
+                  tone="neutral"
+                  density="dense"
+                  :icon-only="!labelled"
+                  :aria-label="$t('タグ更新')"
+                  data-testid="timeline-post-tag-button"
+                  @click.stop="showEditTagDialog({ post_id: post._id, reply_id: null }, post.room_tags, $event)"
+                >
+                  <UiIcon name="tag" :size="20" />
+                  <span v-if="labelled" class="action-label">{{ $t('タグ更新') }}</span>
+                </UiButton>
+              </UiTooltip>
+            </template>
+            <template #copyTag="{ labelled }">
+              <UiTooltip v-if="hasCopyableTags(post)" ref="tagCopyTooltip" :text="$t('この投稿のタグをコピー')">
+                <UiButton
+                  appearance="text"
+                  tone="neutral"
+                  density="dense"
+                  :icon-only="!labelled"
+                  :aria-label="$t('この投稿のタグをコピー')"
+                  data-testid="timeline-post-tag-copy-button"
+                  @click.stop="copyTagsFromPost(post)"
+                >
+                  <TagCopyIcon />
+                  <span v-if="labelled" class="action-label">{{ $t('displayTools.copy') }}</span>
+                </UiButton>
+              </UiTooltip>
+            </template>
+            <template #deleteItem="{ labelled }">
+              <UiTooltip
+                v-if="
+                  (post.user !== null && post.user._id === $store.getters.userId) ||
+                  $store.getters.userRole === 'Administrator' ||
+                  $store.getters.roomRole === 'FloorEditor' ||
+                  $store.getters.roomRole === 'FloorMember'
+                "
+                :text="$t('削除')"
               >
-                <UiIcon name="add_reaction" :size="20" />
-              </UiButton>
-            </UiTooltip>
-          </div>
-
-          <UiTooltip v-if="$store.getters.userId !== null" :text="$t('情報付加')">
-            <UiButton
-              appearance="text"
-              tone="neutral"
-              density="dense"
-              iconOnly
-              :aria-label="$t('情報付加')"
-              data-testid="timeline-post-supplement-button"
-              @click.stop="showEditSupplementDialog(post._id, null, null, $event)"
-            >
-              <UiIcon name="post_add" :size="20" />
-            </UiButton>
-          </UiTooltip>
-
-          <UiTooltip
-            v-if="
-              (post.user !== null && post.user._id === $store.getters.userId) ||
-              $store.getters.userRole === 'Administrator' ||
-              $store.getters.roomRole === 'FloorEditor' ||
-              $store.getters.roomRole === 'FloorMember'
-            "
-            :text="$t('編集')"
-          >
-            <UiButton
-              appearance="text"
-              tone="neutral"
-              density="dense"
-              iconOnly
-              :aria-label="$t('編集')"
-              data-testid="timeline-post-edit-button"
-              @click.stop="showEditPostDialog(post, false)"
-            >
-              <UiIcon name="create" :size="20" />
-            </UiButton>
-          </UiTooltip>
-
-          <TimelineSourceLanguageEdit :item="post" :post-id="post._id"  :read-only="readOnly" />
-          <UiTooltip v-if="canEditTag(post.user)" :text="$t('タグ更新')">
-            <UiButton
-              appearance="text"
-              tone="neutral"
-              density="dense"
-              iconOnly
-              :aria-label="$t('タグ更新')"
-              data-testid="timeline-post-tag-button"
-              @click.stop="showEditTagDialog({ post_id: post._id, reply_id: null }, post.room_tags, $event)"
-            >
-              <UiIcon name="tag" :size="20" />
-            </UiButton>
-          </UiTooltip>
-
-          <GuestTagUpdateHint v-else-if="$store.getters.userId === null && tags?.length" />
-
-          <UiTooltip v-if="hasCopyableTags(post)" ref="tagCopyTooltip" :text="$t('この投稿のタグをコピー')">
-            <UiButton
-              appearance="text"
-              tone="neutral"
-              density="dense"
-              iconOnly
-              :aria-label="$t('この投稿のタグをコピー')"
-              data-testid="timeline-post-tag-copy-button"
-              @click.stop="copyTagsFromPost(post)"
-            >
-              <TagCopyIcon />
-            </UiButton>
-          </UiTooltip>
-
-          <UiTooltip
-            v-if="
-              (post.user !== null && post.user._id === $store.getters.userId) ||
-              $store.getters.userRole === 'Administrator' ||
-              $store.getters.roomRole === 'FloorEditor' ||
-              $store.getters.roomRole === 'FloorMember'
-            "
-            :text="$t('削除')"
-          >
-            <UiButton
-              appearance="text"
-              tone="neutral"
-              density="dense"
-              iconOnly
-              :aria-label="$t('削除')"
-              data-testid="timeline-post-delete-button"
-              @click.stop="showDeletePostDialog(post, $event)"
-            >
-              <UiIcon name="delete" :size="20" />
-            </UiButton>
-          </UiTooltip>
-
-          <div class="x-item" v-if="showExternalShareButton">
-            <a href="#" @click.prevent="handleShareToX(post)" :aria-label="$t('Xへ内容をポストします')">
-              <img src="/assets/image/x.svg" class="x-icon" alt="" />
-            </a>
-          </div>
-
-          <UiTooltip class="post-link-tooltip" :text="$t('投稿のリンク')">
-            <UiButton
-              appearance="text"
-              tone="neutral"
-              density="dense"
-              iconOnly
-              :aria-label="$t('投稿のリンク')"
-              @click="copyPostLink(post, $event)"
-            >
-              <UiIcon class="post-link" name="link" :size="20" />
-            </UiButton>
-          </UiTooltip>
+                <UiButton
+                  appearance="text"
+                  tone="neutral"
+                  density="dense"
+                  :icon-only="!labelled"
+                  :aria-label="$t('削除')"
+                  data-testid="timeline-post-delete-button"
+                  @click.stop="showDeletePostDialog(post, $event)"
+                >
+                  <UiIcon name="delete" :size="20" />
+                  <span v-if="labelled" class="action-label">{{ $t('削除') }}</span>
+                </UiButton>
+              </UiTooltip>
+            </template>
+            <template #share="{ labelled }">
+              <div class="x-item" v-if="showExternalShareButton">
+                <a href="#" @click.prevent="handleShareToX(post)" :aria-label="$t('Xへ内容をポストします')">
+                  <img src="/assets/image/x.svg" class="x-icon" alt="" />
+                  <span v-if="labelled" class="action-label">{{ $t('Xへ内容をポストします') }}</span>
+                </a>
+              </div>
+            </template>
+            <template #link="{ labelled }">
+              <UiTooltip class="post-link-tooltip" :text="$t('投稿のリンク')">
+                <UiButton
+                  appearance="text"
+                  tone="neutral"
+                  density="dense"
+                  :icon-only="!labelled"
+                  :aria-label="$t('投稿のリンク')"
+                  @click="copyPostLink(post, $event)"
+                >
+                  <UiIcon class="post-link" name="link" :size="20" />
+                  <span v-if="labelled" class="action-label">{{ $t('投稿のリンク') }}</span>
+                </UiButton>
+              </UiTooltip>
+            </template>
+          </TimelineActions>
         </div>
         <div class="supplementaries" v-if="visibleSupplements.length">
           <SupplementItem
@@ -310,6 +333,7 @@
 </template>
 
 <script>
+import TimelineActions from '@/components/timeline/TimelineActions.vue';
 import TimelineSourceLanguageEdit from '@/components/timeline/TimelineSourceLanguageEdit.vue';
 import ThreadSubscriptionButton from '@/components/timeline/activity/ThreadSubscriptionButton.vue';
 import TimelineImage from '@/components/timeline/TimelineImage.vue';
@@ -329,7 +353,6 @@ import TimelineAudioPlayer from '@/components/timeline/TimelineAudioPlayer.vue';
 import TimelineText from '@/components/timeline/TimelineText.vue';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
 import UiButton from '@/components/ui/UiButton.vue';
-import GuestTagUpdateHint from '@/components/timeline/items/GuestTagUpdateHint.vue';
 import TagCopyIcon from '@/components/timeline/items/TagCopyIcon.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 import UiTooltip from '@/components/ui/UiTooltip.vue';
@@ -351,6 +374,7 @@ export default {
   name: 'PostItem',
   inject: { readOnly: { from: 'timelineReadOnly', default: false }, activityTemporaryTarget: { default: null } },
   components: {
+    TimelineActions,
     TimelineSourceLanguageEdit,
     ThreadSubscriptionButton,
     TimelineImage,
@@ -362,7 +386,6 @@ export default {
     TimelineText,
     UiAvatar,
     UiButton,
-    GuestTagUpdateHint,
     TagCopyIcon,
     UiIcon,
     UiTooltip,
@@ -465,6 +488,9 @@ export default {
       this.$emit('onSuccessCreateFilter', { conditions, webPush });
     },
 
+    translationLanguage(data) {
+      return TranslationUtil.getContentLanguage(data, this.$i18n.locale);
+    },
     needsTranslation(data) {
       return TranslationUtil.needsTranslation(data, this.$i18n.locale);
     },
@@ -700,7 +726,8 @@ export default {
 
 .translate {
   text-align: start;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
   color: lightskyblue;
 }
 
@@ -781,7 +808,8 @@ export default {
 .text {
   text-align: start;
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 .supplementaries {
   width: 100%;
@@ -829,12 +857,10 @@ export default {
 .action .ui-icon {
   color: rgb(195, 209, 255);
 }
-.small-button {
-  transform: scale(-1, 1);
-}
 .reply-container {
   display: inline-block;
 }
+.reply-count.with-label { margin-inline-start: 0; }
 .reply-count {
   margin-inline-start: -10px;
 }
@@ -894,8 +920,18 @@ export default {
 }
 .reply-animation-translate {
   text-align: start;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
   color: lightskyblue;
 }
 
+</style>
+
+<style scoped>
+.reply-arrow { transform: scaleX(-1); }
+.action :deep(.ui-button:has(.action-label)) { white-space:normal; overflow-wrap:anywhere; height:auto; min-height:36px; }
+.action :deep(.ui-tooltip__anchor) { max-width:100%; }
+.action :deep(.additional-actions .post-link-tooltip) { margin-inline-start:0 !important; }
+.action-label { color: rgb(195, 209, 255); margin-inline-start: 3px; }
+.action .ui-button:has(.action-label) { margin: 0 2px; padding: 0 4px; }
 </style>

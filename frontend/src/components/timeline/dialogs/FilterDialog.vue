@@ -36,12 +36,12 @@
         </UiField>
         <fieldset class="filter-search-method">
           <legend><span class="screen-reader-only">{{ $t('キーワード') + ' ' }}</span>{{ $t('filterDialog.searchMethod') }}</legend>
-          <div class="filter-options">
-            <label class="filter-choice" for="id_logical_operator_or">
+          <div class="filter-options setting-grid">
+            <label class="setting-choice filter-choice" for="id_logical_operator_or">
               <input type="radio" id="id_logical_operator_or" name="name_logical_operator" value="or" v-model="logicalOperator" />
               <span>{{ $t('OR検索') }}</span>
             </label>
-            <label class="filter-choice" for="id_logical_operator_and">
+            <label class="setting-choice filter-choice" for="id_logical_operator_and">
               <input type="radio" id="id_logical_operator_and" name="name_logical_operator" value="and" v-model="logicalOperator" />
               <span>{{ $t('AND検索') }}</span>
             </label>
@@ -69,17 +69,17 @@
         <legend class="filter-tag-heading">
           <span class="filter-tag-heading-content">
             <span id="filter_tag_title" class="filter-group-title">{{ $t('タグ') }}</span>
-            <span class="filter-tag-actions">
-              <UiButton appearance="filled" tone="neutral" @click.stop="onPressAllButton">{{ $t('一括選択') }}</UiButton>
-              <UiButton appearance="filled" tone="neutral" @click.stop="onPressClearButton">{{ $t('一括解除') }}</UiButton>
+            <span class="filter-tag-actions compact-tag-actions">
+              <UiButton appearance="text" density="dense" tone="neutral" @click.stop="onPressAllButton">{{ $t('一括選択') }}</UiButton>
+              <UiButton appearance="text" density="dense" tone="neutral" @click.stop="onPressClearButton">{{ $t('一括解除') }}</UiButton>
             </span>
           </span>
         </legend>
-        <div class="filter-tag-options tag-options">
+        <div class="filter-tag-options tag-options setting-grid">
           <label
             v-for="tag in [...tags].sort((a, b) => a.order - b.order)"
             :key="tag._id"
-            class="filter-choice tag-option"
+            class="setting-choice filter-choice tag-option"
             :for="tagCheckboxId(tag._id)"
           >
             <input
@@ -94,12 +94,12 @@
         </div>
         <fieldset class="filter-search-method">
           <legend><span class="screen-reader-only">{{ $t('タグ') + ' ' }}</span>{{ $t('filterDialog.searchMethod') }}</legend>
-          <div class="filter-options">
-            <label class="filter-choice" for="tag_search_or">
+          <div class="filter-options setting-grid">
+            <label class="setting-choice filter-choice" for="tag_search_or">
               <input type="radio" id="tag_search_or" name="tag_search_operator" value="or" v-model="tagSearchOperator" />
               <span>{{ $t('OR検索') }}</span>
             </label>
-            <label class="filter-choice" for="tag_search_and">
+            <label class="setting-choice filter-choice" for="tag_search_and">
               <input type="radio" id="tag_search_and" name="tag_search_operator" value="and" v-model="tagSearchOperator" />
               <span>{{ $t('AND検索') }}</span>
             </label>
@@ -109,12 +109,12 @@
 
       <fieldset class="filter-group filter-other-conditions">
         <legend class="filter-group-title">{{ $t('filterDialog.otherConditions') }}</legend>
-        <div class="filter-checkbox-list">
-          <label class="filter-choice" for="input_notags">
+        <div class="filter-checkbox-list setting-grid">
+          <label class="setting-choice filter-choice" for="input_notags">
             <input type="checkbox" id="input_notags" v-model="noTags" @change="changeCheckBox({ key: 'notags' })" />
             <span>{{ $t('タグ無し') }}</span>
           </label>
-          <label class="filter-choice" for="animation">
+          <label class="setting-choice filter-choice" for="animation">
             <input type="checkbox" id="animation" v-model="animation" @change="changeCheckBox({ key: 'animation' })" />
             <span>{{ $t('流す') }}</span>
           </label>
@@ -122,16 +122,16 @@
       </fieldset>
     </section>
 
-    <section class="filter-section" aria-labelledby="filter_display_title">
-      <h3 id="filter_display_title" class="filter-section-title">{{ $t('filterDialog.displaySettings') }}</h3>
+    <details class="setting-fold filter-section" :key="'filter_display_title-' + String(visible)">
+      <summary><h3 id="filter_display_title" class="filter-section-title">{{ $t('filterDialog.displaySettings') }}</h3></summary>
       <fieldset class="filter-group">
         <legend>{{ $t('filterDialog.matchingContent') }}</legend>
-        <div class="filter-options">
-          <label class="filter-choice" for="filter_mode_include">
+        <div class="filter-options setting-grid">
+          <label class="setting-choice filter-choice" for="filter_mode_include">
             <input type="radio" id="filter_mode_include" name="filter_mode" value="include" v-model="filterMode" />
             <span>{{ $t('表示する') }}</span>
           </label>
-          <label class="filter-choice" for="filter_mode_exclude">
+          <label class="setting-choice filter-choice" for="filter_mode_exclude">
             <input type="radio" id="filter_mode_exclude" name="filter_mode" value="exclude" v-model="filterMode" />
             <span>{{ $t('表示しない') }}</span>
           </label>
@@ -139,53 +139,52 @@
       </fieldset>
       <fieldset class="filter-group">
         <legend>{{ $t('関連する投稿を表示') }}</legend>
-        <div class="filter-options">
-          <label class="filter-choice" for="show_range_all">
+        <div class="filter-options setting-grid">
+          <label class="setting-choice filter-choice" for="show_range_all">
             <input type="radio" id="show_range_all" value="all" name="show_range" v-model="showRange" />
             <span>{{ $t('する') }}</span>
           </label>
-          <label class="filter-choice" for="show_range_target">
+          <label class="setting-choice filter-choice" for="show_range_target">
             <input type="radio" id="show_range_target" value="target" name="show_range" v-model="showRange" />
             <span>{{ $t('しない') }}</span>
           </label>
         </div>
       </fieldset>
       <div class="filter-group">
-        <label class="filter-choice" for="show_user_icon">
+        <label class="setting-choice filter-choice" for="show_user_icon">
           <input type="checkbox" id="show_user_icon" v-model="showUserIcon" />
           <span>{{ $t('ユーザアイコンを表示する') }}</span>
         </label>
       </div>
       <fieldset v-if="$store.getters.userIsLogin && oneSignalPushAvailable" class="filter-group filter-notifications">
         <legend class="filter-group-title">{{ $t('filterDialog.notifications') }}</legend>
-        <label class="filter-choice" for="webpush_flag">
+        <label class="setting-choice filter-choice" for="webpush_flag">
           <input type="checkbox" id="webpush_flag" v-model="webPush" :disabled="disableWebPush || !hasFilterConditions()" />
           <span>{{ $t('Webプッシュ通知を行う') }}</span>
         </label>
       </fieldset>
-    </section>
-    <section class="filter-section" aria-labelledby="posting_settings_title">
-      <h3 id="posting_settings_title" class="filter-section-title">{{ $t('postDefaults.settings') }}</h3>
+    </details>
+    <details class="setting-fold filter-section" :key="'posting_settings_title-' + String(visible)">
+      <summary><h3 id="posting_settings_title" class="filter-section-title">{{ $t('postDefaults.settings') }}</h3></summary>
       <fieldset class="filter-group">
         <legend>{{ $t('postDefaults.startTags') }}</legend>
-        <div class="filter-options">
-          <label class="filter-choice"><input v-model="postTagMode" type="radio" value="auto" name="postTagMode" />{{ $t('postDefaults.auto') }}</label>
-          <label class="filter-choice"><input v-model="postTagMode" type="radio" value="empty" name="postTagMode" />{{ $t('postDefaults.empty') }}</label>
+        <div class="filter-options setting-grid">
+          <label class="setting-choice filter-choice"><input v-model="postTagMode" type="radio" value="auto" name="postTagMode" />{{ $t('postDefaults.auto') }}</label>
+          <label class="setting-choice filter-choice"><input v-model="postTagMode" type="radio" value="empty" name="postTagMode" />{{ $t('postDefaults.empty') }}</label>
         </div>
         <p>{{ $t('postDefaults.startHelp') }}</p>
       </fieldset>
-    </section>
+    </details>
   </BaseEditDialog>
 
   <ConfirmDialog
     :dialog-visible="discardConfirmVisible"
     :title="$t('確認')"
-    :message="$t('編集中のコンテンツは失われます')"
-    :confirm-label="$t('破棄')"
-    :cancel-label="$t('キャンセル')"
+    :message="$t('変更内容を破棄しますか？')"
+    :confirm-label="$t('破棄する')"
+    :cancel-label="$t('編集に戻る')"
     confirm-tone="danger"
-    confirm-icon="delete"
-    :actions-adjacent="true"
+    text-actions
     :close-on-escape="true"
     :close-on-backdrop="true"
     @confirm="confirmDiscard"
@@ -533,43 +532,19 @@ export default {
 :global(.filter-dialog .ui-dialog__actions) {
   border-top: 1px solid #ddd;
 }
-.filter-section {
-  min-width: 0;
-  padding: 8px 0;
-  overflow-wrap: anywhere;
-}
-.filter-section + .filter-section {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid #ddd;
-}
-.filter-section-title {
-  margin: 0 0 20px;
-  font-size: 18px;
-  font-weight: 600;
-}
-.filter-group + .filter-group {
-  margin-top: 24px;
-}
-.filter-group,
-.filter-search-method {
-  min-width: 0;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.filter-group > legend {
-  margin-bottom: 12px;
-  padding: 0;
-}
-.filter-group-title {
-  font-size: 16px;
-  font-weight: 600;
-}
+:global(.filter-dialog .ui-dialog__content) { padding: 8px 14px 12px; }
+.filter-section { min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+section.filter-section { padding-bottom: 12px; }
+.filter-section-title { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+summary .filter-section-title { display: inline; font-size: 14px; font-weight: 500; }
+.filter-group + .filter-group { margin-top: 12px; }
+.filter-group, .filter-search-method { min-width: 0; border: 0; padding: 0; margin: 0; }
+.filter-group > legend { margin-bottom: 5px; padding: 0; }
+.filter-group-title { font-size: 14px; font-weight: 600; }
 .filter-field {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  gap: 4px 8px;
   margin: 0;
   padding: 0;
 }
@@ -578,7 +553,7 @@ export default {
   grid-area: 1 / 1;
   max-width: none;
   padding: 0;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   color: inherit;
@@ -599,70 +574,12 @@ export default {
 .filter-field :deep(.ui-field__error) {
   grid-column: 1 / -1;
 }
-.filter-search-method {
-  margin-top: 12px;
-}
-.filter-search-method > legend {
-  float: inline-start;
-  margin-inline-end: 16px;
-  padding: 0;
-  line-height: 1.5;
-}
-.filter-options,
-.filter-tag-heading-content,
-.filter-tag-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-.filter-tag-heading {
-  width: 100%;
-}
-.filter-tag-heading-content {
-  justify-content: space-between;
-}
-.filter-tag-actions {
-  gap: 8px;
-}
-.filter-tag-actions :deep(.ui-button) {
-  margin: 0;
-  font-size: 14px;
-}
-.filter-checkbox-list {
-  display: grid;
-  gap: 12px;
-}
-.filter-choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  padding: 0;
-  font-size: 16px;
-  line-height: 1.5;
-  cursor: pointer;
-}
-.filter-choice input {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  margin: 4px 0 0;
-}
-.filter-choice span {
-  min-width: 0;
-}
-@media (max-width: 480px) {
-  .filter-field {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .filter-field :deep(.ui-field__description) {
-    grid-area: 2 / 1;
-  }
-  .filter-field :deep(.ui-field__control) {
-    grid-area: 3 / 1;
-  }
-}
+.filter-search-method { margin-top: 6px; }
+.filter-search-method > legend { font-size: 13px; color: #47566b; margin: 0 0 4px; padding: 0; }
+.filter-tag-heading { width: 100%; }
+.filter-tag-heading-content { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: space-between; }
+.filter-choice { min-height: 36px; padding: 5px 7px; }
+.filter-choice :deep(span) { min-width: 0; overflow-wrap: anywhere; }
+.filter-section p { font-size: 13px; color: #526174; margin: 8px 0; }
 </style>
-
-<style scoped src="@/styles/tag-options.css"></style>
+<style scoped src="@/styles/setting-choices.css"></style>
