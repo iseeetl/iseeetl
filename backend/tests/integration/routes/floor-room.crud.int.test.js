@@ -1807,4 +1807,210 @@ describe('フロア・ルームの作成・取得・更新・削除と権限', (
     });
   });
 
+  test('プライベートの作成者が即時に管理し、引き継いで退出すると閲覧権限を失う', async () => {
+    const access = require('../../../services/room/roomAccess.service');
+    const oldMembers = require('../../../services/room/roomMember.service');
+    const [creator, manager, author, floorStaff, admin] = await Promise.all(
+      ['Editor', 'Author', 'Author', 'Author', 'Administrator'].map((role, i) => User.create({
+        username: 'Demo ' + i, mail: syntheticMail('room-demo-' + i), role,
+      }))
+    );
+    const floor = await Floor.create({ user: creator._id, title: 'Exchange', lang: 'ja' });
+    await FloorMember.create({ floor: floor._id, user: floorStaff._id });
+    const post = (u, path, data) => request(app).post('/room/' + path)
+      .set('Authorization', 'Bearer ' + buildToken(u)).send(data);
+    const payload = baseRoomPayload(String(floor._id), {
+      private_room: true, member_only: true,
+    });
+    const created = await post(creator, 'create', payload);
+    expect(created.status).toBe(200);
+    expect(created.body).not.toHaveProperty('private_acl');
+    const room = created.body._id;
+    const act = (u, action, data = {}) => post(u, 'private', { room_id: room, action, ...data });
+    const identity = u => ({ user_id: String(u._id), user_role: u.role });
+    const read = u => access.authorizeRoomAccess(String(u._id), u.role, room);
+    const list = u => post(u, '', { floor_id: String(floor._id) });
+    const update = { ...payload, _id: room, image_name: null };
+    expect((await list(creator)).body[0]).toMatchObject({
+      private_access: true, private_manager: true, private_pending: false, current_user_is_room_member: true,
+    });
+    expect((await act(creator, 'list')).body).toEqual([
+      expect.objectContaining({ _id: String(creator._id), manager: true, self: true }),
+    ]);
+    expect((await list(manager)).body).toHaveLength(0);
+    expect((await list(author)).body).toHaveLength(0);
+    await expect(read(creator)).resolves.toBeDefined();
+    await expect(read(manager)).rejects.toBeDefined();
+    await expect(read(admin)).resolves.toBeDefined();
+    expect((await act(creator, 'leave')).status).toBe(409);
+    const link = await act(creator, 'issueLink', { period: '8h' });
+    expect((await act(manager, 'joinLink', {
+      token: link.body.token, floor_id: String(floor._id),
+    })).body.status).toBe('joined');
+    expect((await act(creator, 'promote', { user_id: String(manager._id) })).status).toBe(200);
+    expect((await act(creator, 'leave')).status).toBe(200);
+    expect((await list(creator)).body[0]).toMatchObject({
+      private_access: false, private_manager: false, last_post_date: null,
+    });
+    await expect(read(manager)).resolves.toBeDefined();
+    for (const u of [creator, floorStaff]) {
+      await expect(read(u)).rejects.toBeDefined();
+      expect((await act(u, 'list')).status).toBe(403);
+      expect((await act(u, 'invite', { mail: u.mail })).status).toBe(403);
+      expect((await post(u, 'update', update)).status).toBe(403);
+      await expect(oldMembers.invite({ room_id: room, period: '8h' }, identity(u))).rejects.toBeDefined();
+      await expect(oldMembers.list({ room_id: room }, identity(u))).rejects.toBeDefined();
+    }
+    expect((await post(manager, 'update', { ...update, member_only: false })).status).toBe(403);
+    expect((await post(manager, 'update', { ...update, private_room: false })).status).toBe(403);
+    expect((await post(manager, 'update', update)).status).toBe(200);
+    expect((await act(manager, 'leave')).status).toBe(409);
+    for (const u of [creator, author]) {
+      expect((await act(manager, 'invite', { mail: u.mail })).status).toBe(200);
+      await expect(read(u)).rejects.toBeDefined();
+      expect((await act(u, 'accept')).status).toBe(200);
+      await expect(read(u)).resolves.toBeDefined();
+      expect((await act(u, 'invite', { mail: floorStaff.mail })).status).toBe(403);
+    }
+    expect((await act(manager, 'remove', { user_id: String(creator._id) })).status).toBe(200);
+    await expect(read(creator)).rejects.toBeDefined();
+    expect((await act(creator, 'accept')).status).toBe(403);
+    const ids = [creator, manager, author, floorStaff, admin].map(x => String(x._id));
+    expect(await access.filterAuthorizedRoomUserIds(ids, room)).toEqual([ids[1], ids[2], ids[4]]);
+    expect((await act(floorStaff, 'pause')).status).toBe(200);
+    await expect(read(author)).rejects.toBeDefined();
+    expect(await access.filterAuthorizedRoomUserIds(ids, room)).toEqual([ids[4]]);
+    expect((await act(manager, 'resume')).status).toBe(403);
+    expect((await act(floorStaff, 'resume')).status).toBe(200);
+    expect((await act(manager, 'promote', { user_id: String(author._id) })).status).toBe(200);
+    expect((await act(manager, 'leave')).status).toBe(200);
+    await expect(read(manager)).rejects.toBeDefined();
+    expect((await act(author, 'leave')).status).toBe(409);
+    expect((await act(author, 'list')).body).toEqual([expect.objectContaining({ manager: true, self: true })]);
+  });
+
+  test('プライベート招待URLの既定参加・承認制・失効と再入室制限', async () => {
+    const access = require('../../../services/room/roomAccess.service');
+    const [creator, manager, author, floorStaff, admin] = await Promise.all(
+      ['Editor', 'Author', 'Author', 'Author', 'Administrator'].map((role, i) => User.create({
+        username: 'Demo ' + i, mail: syntheticMail('room-demo-' + i), role,
+      }))
+    );
+    const floor = await Floor.create({ user: creator._id, title: 'Exchange', lang: 'ja' });
+    await FloorMember.create({ floor: floor._id, user: floorStaff._id });
+    const post = (u, path, data) => request(app).post('/room/' + path)
+      .set('Authorization', 'Bearer ' + buildToken(u)).send(data);
+    const payload = baseRoomPayload(String(floor._id), {
+      private_room: true, member_only: true,
+    });
+    // A floor member, not the owner of the floor, creates this room.
+    await FloorMember.create({ floor: floor._id, user: manager._id });
+    const created = await post(manager, 'create', { ...payload, manager_mail: author.mail, manage_self: false });
+    expect(created.status).toBe(200);
+    expect(created.body).not.toHaveProperty('private_acl');
+    const room = created.body._id;
+    const act = (u, action, data = {}) => post(u, 'private', { room_id: room, action, ...data });
+    const read = u => access.authorizeRoomAccess(String(u._id), u.role, room);
+    const list = u => post(u, '', { floor_id: String(floor._id) });
+    const invite = (token, extra = {}) => ({ floor_id: String(floor._id), token, ...extra });
+    const uid = u => ({ user_id: String(u._id) });
+    expect((await list(manager)).body[0]).toMatchObject({ private_manager: true, private_access: true });
+    expect((await list(author)).body).toHaveLength(0);
+    for (const user of [creator, floorStaff, author]) {
+      expect((await act(user, 'issueLink', { period: '8h' })).status).toBe(403);
+      expect((await act(user, 'links')).status).toBe(403);
+    }
+    const direct = (await act(manager, 'issueLink', { period: '8h' })).body.token;
+    const gated = (await act(admin, 'issueLink', { period: '3d', approval: true })).body.token;
+    expect(direct).toMatch(/^[a-f0-9]{48}$/);
+    expect((await act(creator, 'inspectLink', invite(direct))).body).toMatchObject({ status: 'ready', approval: false });
+    await expect(read(creator)).rejects.toBeDefined();
+    expect((await act(creator, 'joinLink', invite(direct, { floor_id: String(author._id) }))).status).toBe(404);
+    for (const user of [creator, floorStaff]) {
+      expect((await act(user, 'joinLink', invite(direct))).body.status).toBe('joined');
+      await expect(read(user)).resolves.toBeDefined();
+    }
+    expect((await act(creator, 'revokeLink', { token: direct })).status).toBe(403);
+    expect((await act(manager, 'remove', uid(creator))).status).toBe(200);
+    expect((await act(creator, 'joinLink', invite(direct))).status).toBe(404);
+    expect((await act(author, 'joinLink', invite(gated, { approval: false }))).body.status).toBe('waiting');
+    expect((await act(author, 'joinLink', invite(gated))).body.status).toBe('waiting');
+    await expect(read(author)).rejects.toBeDefined();
+    expect((await act(author, 'approve', uid(author))).status).toBe(403);
+    expect((await act(manager, 'links')).body.requests).toHaveLength(1);
+    expect(JSON.stringify((await list(manager)).body)).not.toContain(direct);
+    expect((await act(manager, 'approve', uid(author))).status).toBe(200);
+    await expect(read(author)).resolves.toBeDefined();
+    expect((await act(manager, 'revokeLink', { token: direct })).status).toBe(200);
+    expect((await act(floorStaff, 'inspectLink', invite(direct))).status).toBe(404);
+    await expect(read(floorStaff)).resolves.toBeDefined();
+    expect((await act(author, 'leave')).status).toBe(200);
+    expect((await act(author, 'joinLink', invite(gated))).body.status).toBe('waiting');
+    expect((await act(manager, 'reject', uid(author))).status).toBe(200);
+    expect((await act(author, 'joinLink', invite(gated))).status).toBe(404);
+    const monthly = (await act(manager, 'issueLink', { period: '1m', approval: true })).body.token;
+    expect((await act(author, 'joinLink', invite(monthly))).body.status).toBe('waiting');
+    expect((await act(admin, 'revokeLink', { token: monthly })).status).toBe(200);
+    expect((await act(manager, 'approve', uid(author))).status).toBe(403);
+    await Room.updateOne({ _id: room }, { $set: { 'private_acl.links.0.expires': new Date(0) } });
+    expect((await act(manager, 'links')).body.links).toEqual([]);
+    expect((await act(creator, 'joinLink', invite(gated))).status).toBe(404);
+  });
+
+  test('メアド未登録の参加者も同時に招待を利用でき、未参加者には詳細を返さない', async () => {
+    const { provisionLineUser } = require('../../../services/auth/lineProvisioning.service');
+    const owner = await User.create({ username: 'Owner', role: 'Editor', mail: syntheticMail('link-owner') });
+    const floor = await Floor.create({ user: owner._id, title: 'Exchange', lang: 'ja' });
+    const floor_id = String(floor._id);
+    const post = (user, path, data) => request(app).post('/room/' + path)
+      .set('Authorization', 'Bearer ' + buildToken(user)).send(data);
+    const response = await post(owner, 'create', baseRoomPayload(floor_id, {
+      member_only: true, private_room: true, empty_message: 'Selamat pagi',
+    }));
+    const room_id = response.body._id;
+    const act = (user, action, extra = {}) => post(user, 'private', { room_id, action, ...extra });
+    const users = await Promise.all(Array.from({ length: 12 }, (_, i) => provisionLineUser({
+      sub: 'class-demo-' + i, email: null, displayName: 'Student ' + i, lang: 'id',
+    })));
+    const detail = { _id: room_id };
+    expect((await request(app).post('/room/detail').send(detail)).status).toBe(401);
+    expect((await post(users[0], 'detail', detail)).status).toBe(403);
+    const direct = (await act(owner, 'issueLink', { period: '8h' })).body.token;
+    const gated = (await act(owner, 'issueLink', { period: '8h', approval: true })).body.token;
+    const joined = await Promise.all(users.map((u, i) => act(u, 'joinLink', { floor_id, token: i < 8 ? direct : gated })));
+    expect(joined.map(r => r.body.status)).toEqual(users.map((_,i) => i < 8 ? 'joined' : 'waiting'));
+    expect((await act(owner, 'links')).body.requests).toHaveLength(4);
+    const data = await post(users[0], 'detail', detail);
+    expect(data.status).toBe(200);
+    expect(data.body.empty_message).toBe('Selamat pagi');
+    expect(data.body).not.toHaveProperty('private_acl');
+    expect((await post(users[9], 'detail', detail)).status).toBe(403);
+    const roster = (await act(owner, 'list')).body;
+    expect(roster).toHaveLength(9);
+    expect(roster.every(u => u.mail === undefined)).toBe(true);
+  });
+
+  test('既存のルームをプライベートに変更すると、以前の招待や所属では入室できない', async () => {
+    const access = require('../../../services/room/roomAccess.service');
+    const old = require('../../../services/room/roomMember.service');
+    const creator = await User.create({ username: 'Creator', mail: syntheticMail('scope-a'), role: 'Editor' });
+    const author = await User.create({ username: 'Member', mail: syntheticMail('scope-b'), role: 'Author' });
+    const floor = await Floor.create({ user: creator._id, title: 'Exchange' });
+    const payload = baseRoomPayload(String(floor._id), { member_only: true });
+    const auth = 'Bearer ' + buildToken(creator);
+    const room = (await request(app).post('/room/create').set('Authorization', auth).send(payload)).body._id;
+    const invite = await old.invite({ room_id: room, period: '8h' }, { user_id: String(creator._id), user_role: 'Editor' });
+    await RoomMember.create({ room, floor: floor._id, user: author._id });
+    const read = () => access.authorizeRoomAccess(String(author._id), 'Author', room);
+    await expect(read()).resolves.toBeDefined();
+    const updated = await request(app).post('/room/update').set('Authorization', auth)
+      .send({ ...payload, _id: room, image_name: null, private_room: true });
+    expect(updated.status).toBe(200);
+    expect(updated.body).not.toHaveProperty('private_acl');
+    await expect(read()).rejects.toBeDefined();
+    await expect(old.create({ room_id: room, invite_token: invite.token }, { user_id: String(author._id) }))
+      .rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(access.authorizeRoomAccess(String(creator._id), 'Editor', room)).resolves.toBeDefined();
+  });
+
 });

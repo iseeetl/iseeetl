@@ -15,6 +15,8 @@ const {
   withAIAnalysisIntegrityLock,
 } = require('../analysis/settings/referenceIntegrity');
 
+const privateRoom = require('./privateRoom.service');
+
 exports.create = async (body, jwtPayload) => {
   const floorId = body.floor_id;
   const title = body.title;
@@ -76,6 +78,7 @@ exports.create = async (body, jwtPayload) => {
     notification,
     external_sns_button: externalSnsButton,
   };
+  Object.assign(newRoom, privateRoom.configure(body, decodedUserId));
   const createdRoom = await Room.create(newRoom);
   await createdRoom.populate('user', 'username image_name');
   const populatedRoom = createdRoom;
@@ -92,6 +95,11 @@ exports.create = async (body, jwtPayload) => {
     throw error;
   }
 
+  if (populatedRoom.private_room) {
+    const value = populatedRoom.toObject();
+    delete value.private_acl;
+    return value;
+  }
   return populatedRoom;
 };
 
@@ -112,11 +120,12 @@ exports.update = async (body, jwtPayload, io) => {
 
   await findActiveUser(decodedUserId);
   const { room: foundRoom, floor: foundFloor } = await findRoomWithFloor(roomId);
+  if (foundRoom.private_room && (!memberOnly || body.private_room === false)) throw new AppError({ code: 'FORBIDDEN' });
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId }).lean();
 
   if (
-    !(await canManageFloor({
+    !(await privateRoom.manageRoom(foundRoom, {
       role: decodedUserRole,
       floor: foundFloor,
       uid: decodedUserId,
@@ -168,12 +177,21 @@ exports.update = async (body, jwtPayload, io) => {
     updateRoom.guest_conversation_enabled = body.guest_conversation_enabled;
   }
 
+  const converting = !foundRoom.private_room && body.private_room === true;
+  if (converting) Object.assign(updateRoom, privateRoom.configure(body, decodedUserId));
+  if (foundRoom.private_room) {
+    updateRoom.external_sns_button = false;
+    updateRoom.room_display_hidden = false;
+    updateRoom.guest_conversation_enabled = false;
+  }
   const updatedRoom = await withAIAnalysisIntegrityLock(() =>
-    Room.findByIdAndUpdate(roomId, updateRoom, { new: true, runValidators: true })
+    Room.findOneAndUpdate({ _id: roomId, delete_flg: false,
+      private_room: foundRoom.private_room ? true : { $ne: true } }, updateRoom, { new: true, runValidators: true })
       .populate('user', 'username image_name')
   );
 
-  if (updatedRoom && memberOnly === true && foundRoom.member_only !== true) await revalidateRestrictedRoom(io, roomId);
+  if (!updatedRoom) throw new AppError({ code: 'CONFLICT' });
+  if (converting || (memberOnly === true && foundRoom.member_only !== true)) await revalidateRestrictedRoom(io, roomId);
 
   await removeReplacedRoomImage(foundRoom, imageName);
 
@@ -204,7 +222,7 @@ exports.updateRoomDisplayHidden = async (body, jwtPayload) => {
   }
 
   const writeResult = await Room.updateMany(
-    { floor: floorId, delete_flg: false },
+    { floor: floorId, delete_flg: false, private_room: { $ne: true } },
     { room_display_hidden: roomDisplayHidden },
     { runValidators: true }
   );
@@ -262,7 +280,8 @@ exports.delete = async (body, jwtPayload, io) => {
   const decodedUserId = jwtPayload.user_id;
 
   await findActiveUser(decodedUserId);
-  const { floor: foundFloor } = await findRoomWithFloor(roomId);
+  const { floor: foundFloor, room: target } = await findRoomWithFloor(roomId);
+  if (target?.private_room && decodedUserRole !== 'Administrator') throw new AppError({ code: 'FORBIDDEN' });
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId }).lean();
 

@@ -55,7 +55,7 @@ exports.guestList = async (body) => {
   // ルームごとのDB照会を避けるため、各ルームの最新投稿日時をまとめて取得する。
   await attachLastPostDates(foundRooms);
 
-  return foundRooms;
+  return require('./privateRoom.service').decorate(foundRooms);
 };
 
 exports.list = async (body, jwtPayload) => {
@@ -96,18 +96,21 @@ exports.list = async (body, jwtPayload) => {
   // ルームごとのDB照会を避けるため、現在のユーザの所属情報をまとめて取得する。
   await attachCurrentUserRoomMemberships(foundRooms, decodedUserId);
 
-  return foundRooms;
+  return require('./privateRoom.service').decorate(foundRooms, decodedUserId, decodedUserRole, hasPermission);
 };
 
-exports.detail = async (body) => {
+exports.detail = async (body, jwtPayload) => {
   const roomId = body._id;
 
   const { room: foundRoom } = await findRoomWithFloor(roomId);
 
-  const populatedRoom = await foundRoom.populate([
+  if (foundRoom.private_room) {
+    await require('./roomAccess.service').authorizeRoomMetadataAccess(roomId, {
+      jwtPayload, errors: { permission: { code: 'FORBIDDEN' }, kicked: { code: 'FORBIDDEN' } },
+    });
+  }
+  return foundRoom.populate([
     { path: 'floor', select: 'title lang target_langs translations floor_display_hidden' },
     { path: 'user', select: 'username image_name' },
   ]);
-
-  return populatedRoom;
 };

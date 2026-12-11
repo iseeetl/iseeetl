@@ -103,7 +103,7 @@ describe('ルームのコントローラ', () => {
 
       await controller.detail(req, res, next);
 
-      expect(roomService.detail).toHaveBeenCalledWith(body);
+      expect(roomService.detail).toHaveBeenCalledWith(body, req.jwtPayload);
       expect(res.json).toHaveBeenCalledWith(result);
     });
 

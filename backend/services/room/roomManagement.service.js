@@ -72,6 +72,7 @@ exports.managementUpdate = async (body, jwtPayload, io) => {
 
   await validateRoomImage({ room: foundRoom, imageName, userId: decodedUserId });
 
+  if (foundRoom.private_room && (!memberOnly || body.private_room === false)) throw new AppError({ code: 'FORBIDDEN' });
   const contentChanged = foundRoom.title !== title || foundRoom.description !== description || foundRoom.lang !== lang;
   const translations = contentChanged && isGoogleTranslateEnabled()
     ? await translationService.translateTitleAndDescription(
@@ -105,9 +106,12 @@ exports.managementUpdate = async (body, jwtPayload, io) => {
   if (body.guest_conversation_enabled !== undefined) {
     updateRoom.guest_conversation_enabled = body.guest_conversation_enabled;
   }
+  const converting = !foundRoom.private_room && body.private_room === true;
+  if (converting) Object.assign(updateRoom, require('./privateRoom.service').configure(body, decodedUserId));
+  if (foundRoom.private_room) Object.assign(updateRoom, { external_sns_button: false, room_display_hidden: false, guest_conversation_enabled: false });
   const updatedRoom = await withAIAnalysisIntegrityLock(() =>
     Room.findOneAndUpdate(
-      { _id: roomId, delete_flg: expectedDeleteFlg },
+      { _id: roomId, delete_flg: expectedDeleteFlg, private_room: foundRoom.private_room ? true : { $ne: true } },
       updateRoom,
       { new: true, runValidators: true }
     ).populate('user', 'username image_name')
@@ -117,7 +121,7 @@ exports.managementUpdate = async (body, jwtPayload, io) => {
     throw new AppError({ code: currentRoom ? 'CONFLICT' : 'NOT_FOUND' });
   }
 
-  if (memberOnly === true && foundRoom.member_only !== true) await revalidateRestrictedRoom(io, roomId);
+  if (converting || (memberOnly === true && foundRoom.member_only !== true)) await revalidateRestrictedRoom(io, roomId);
 
   await removeReplacedRoomImage(foundRoom, imageName);
 

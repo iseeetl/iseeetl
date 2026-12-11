@@ -19,6 +19,11 @@ exports.resolveTimelineRole = async (body, jwtPayload) => {
 
   if (foundRoom.floor.toString() !== foundFloor._id.toString()) throw new AppError({ code: 'INVALID_PARAMS' });
 
+  if (foundRoom.private_room) {
+    await require('../room/roomAccess.service').authorizeRoomAccess(userId, userRole, roomId, { errors: { permission: { code: 'FORBIDDEN' } } });
+    return { role: userRole === ROLES.ADMINISTRATOR ? ROLES.ADMINISTRATOR : ROLES.ROOM_MEMBER };
+  }
+
   const floorMember = await FloorMember.findOne({ floor: floorId, user: userId });
 
   const roomMember = await RoomMember.findOne({ room: roomId, user: userId });

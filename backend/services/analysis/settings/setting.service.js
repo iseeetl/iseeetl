@@ -274,6 +274,7 @@ const authorizeFloor = async (floorId, jwtPayload) => {
 const authorizeRoom = async (roomId, jwtPayload) => {
   const room = await findActiveRoom(roomId);
   const { actor, floor } = await authorizeFloor(room.floor, jwtPayload);
+  if (room.private_room && actor.role !== 'Administrator') throw new AppError({ code: 'FORBIDDEN' });
   return { actor, floor, room };
 };
 

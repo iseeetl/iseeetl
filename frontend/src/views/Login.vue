@@ -105,6 +105,7 @@
           :lang="preferredUiLang()"
           :floor-id="roomContextQuery.floor_id || ''"
           :room-id="roomContextQuery.room_id || ''"
+          @same-tab="rememberLineInvite"
           @success="onLineSuccess"
           @error="onOauthError"
         />
@@ -170,6 +171,9 @@ import UiField from '@/components/ui/UiField.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 import { buildRoomContextQuery, resolveRoomContextIds } from '@/utils/routeRoomContext';
 
+const invitePattern = /^#room-invite-([a-f0-9]{24})-([a-f0-9]{24})-([a-f0-9]{48})$/i;
+const lineInviteKey = 'privateRoomLineReturn';
+
 export default {
   name: 'Login',
   components: { BackButton, GoogleLoginButton, LineLoginButton, UiButton, UiField, UiIcon },
@@ -212,6 +216,8 @@ export default {
       return this.googleLoginAvailable || this.lineLoginAvailable;
     },
     roomContextQuery() {
+      const invite = invitePattern.exec(this.$route.hash || '');
+      if (invite) return { floor_id: invite[1], room_id: invite[2] };
       return buildRoomContextQuery(this.$route, { source: 'both', trim: true });
     },
   },
@@ -259,7 +265,36 @@ export default {
       return resolveBrowserLocale(window.navigator);
     },
 
-    redirectAfterLogin() {
+    // Same-tab LINE login replaces the fragment. Keep it in this tab only,
+    // never in the provider URL, and consume it only for the matching return.
+    rememberLineInvite() {
+      try {
+        sessionStorage.removeItem(lineInviteKey);
+        const hash = this.$route.hash;
+        if (invitePattern.test(hash)) {
+          sessionStorage.setItem(lineInviteKey, JSON.stringify({ hash, expires: Date.now() + 600000 }));
+        }
+      } catch { /* If storage is blocked the user can reopen the invitation. */ }
+    },
+    consumeLineInvite() {
+      try {
+        const value = sessionStorage.getItem(lineInviteKey);
+        sessionStorage.removeItem(lineInviteKey);
+        if (!value) return null;
+        const saved = JSON.parse(value);
+        const match = invitePattern.exec(saved.hash);
+        if (saved.expires > Date.now() && match &&
+            match[1] === this.$route.query.floor_id && match[2] === this.$route.query.room_id) return match;
+      } catch { /* Continue the normal login flow. */ }
+      return null;
+    },
+    redirectAfterLogin(lineReturn = false) {
+      const invite = invitePattern.exec(this.$route.hash || '') || (lineReturn && this.consumeLineInvite());
+      if (invite) {
+        const [, floor_id, room_id, token] = invite;
+        this.$router.replace({ name: 'PrivateRoomInvite', params: { floor_id, room_id }, hash: '#' + token });
+        return;
+      }
       const { floorId, roomId } = resolveRoomContextIds(this.$route, { source: 'both', trim: true });
       if (floorId && roomId) this.$router.push({ path: `/floor/${floorId}/room/${roomId}` });
       else this.$router.push({ name: 'Floor' });
@@ -270,7 +305,8 @@ export default {
       if (this.v$.$invalid || this.sending) return;
       this.sending = true;
       try {
-        const res = await authApi.login({ mail: this.mail, password: this.password });
+        const { mail, password } = this;
+        const res = await authApi.login({ mail, password });
         this.sending = false;
         const browserLang = resolveBrowserLocale(window.navigator);
 
@@ -327,7 +363,7 @@ export default {
         if (!dataParam) return;
         const raw = atob(decodeURIComponent(dataParam));
         const json = JSON.parse(decodeURIComponent(escape(raw)));
-        this.afterLogin(json);
+        this.afterLogin(json, true);
       } catch (e) {
         void e;
       } finally {
@@ -353,7 +389,7 @@ export default {
       message = appendApiErrorMessage(message, error, { translate: this.$t });
       this.setSnackbar(message, 'alert');
     },
-    afterLogin(data) {
+    afterLogin(data, lineReturn = false) {
       this.$store.dispatch('doUpdateLoginUser', {
         id: data.user_id,
         role: data.user_role,
@@ -376,7 +412,7 @@ export default {
         void _;
       }
       this.$i18n.locale = this.$store.getters.lang || this.$i18n.locale;
-      this.redirectAfterLogin();
+      this.redirectAfterLogin(lineReturn);
       this.setSnackbar(this.$t('ログインしました'));
     },
 

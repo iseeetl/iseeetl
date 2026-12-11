@@ -33,7 +33,8 @@ exports.list = async (body, jwtPayload) => {
 
   await findUserOrThrow(decodedUserId, 'NOT_FOUND');
 
-  const { floor: foundFloor } = await ensureRoomAndFloor(roomId);
+  const { floor: foundFloor, room: target } = await ensureRoomAndFloor(roomId);
+  if (target?.private_room) throw new AppError({ code: 'FORBIDDEN' });
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId });
   const foundRoomMember = await RoomMember.findOne({ room: roomId, user: decodedUserId });
@@ -60,6 +61,7 @@ exports.invite = async (body, jwtPayload) => {
   await findUserOrThrow(decodedUserId, 'NOT_FOUND');
 
   const { room: foundRoom, floor: foundFloor } = await ensureRoomAndFloor(roomId);
+  if (foundRoom.private_room) throw new AppError({ code: 'FORBIDDEN' });
 
   const foundFloorMember = await FloorMember.findOne({ floor: foundFloor._id, user: decodedUserId });
 
@@ -89,7 +91,8 @@ exports.create = async (body, jwtPayload) => {
 
   await findUserOrThrow(decodedUserId, 'NOT_FOUND');
 
-  const { floor: foundFloor } = await ensureRoomAndFloor(roomId);
+  const { floor: foundFloor, room: target } = await ensureRoomAndFloor(roomId);
+  if (target?.private_room) throw new AppError({ code: 'FORBIDDEN' });
 
   if (foundFloor.user && foundFloor.user.toString() === decodedUserId)
     throw new AppError({ code: 'FLOOR_EDITOR_NOT_REQUIRD' });
@@ -129,7 +132,8 @@ exports.delete = async (body, jwtPayload, io) => {
   const foundRoomMember = await RoomMember.findOne({ _id: id });
   if (!foundRoomMember) throw new AppError({ code: 'NOT_FOUND' });
 
-  const { floor: foundFloor } = await ensureRoomAndFloor(foundRoomMember.room.toString());
+  const { floor: foundFloor, room: target } = await ensureRoomAndFloor(foundRoomMember.room.toString());
+  if (target?.private_room) throw new AppError({ code: 'FORBIDDEN' });
 
   if (!(await canManageFloor({ role: decodedUserRole, floor: foundFloor, uid: decodedUserId }))) {
     throw new AppError({ code: 'FORBIDDEN' });
@@ -153,7 +157,8 @@ exports.leave = async (body, jwtPayload, io) => {
   const decodedUserId = jwtPayload.user_id;
 
   await findUserOrThrow(decodedUserId, 'NOT_FOUND');
-  const { floor: foundFloor } = await ensureRoomAndFloor(roomId);
+  const { floor: foundFloor, room: target } = await ensureRoomAndFloor(roomId);
+  if (target?.private_room) return require('./privateRoom.service').action({ room_id: roomId, action: 'leave' }, jwtPayload, io);
 
   const removedRoomMember = await RoomMember.findOneAndDelete({ room: roomId, user: decodedUserId });
   if (!removedRoomMember) throw new AppError({ code: 'NOT_FOUND' });
@@ -171,7 +176,8 @@ exports.isCurrentUserRoomMember = async (body, jwtPayload) => {
   const decodedUserId = jwtPayload.user_id;
 
   await findUserOrThrow(decodedUserId, 'NOT_FOUND');
-  await ensureRoomAndFloor(roomId);
+  const { room } = await ensureRoomAndFloor(roomId);
+  if (room?.private_room) return (await require('./privateRoom.service').read(roomId)).members.includes(String(decodedUserId));
 
   const foundRoomMember = await RoomMember.findOne({ room: roomId, user: decodedUserId });
   return foundRoomMember !== null;

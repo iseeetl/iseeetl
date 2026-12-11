@@ -26,7 +26,7 @@
 import { API_BASE_URL } from '@/api/apiClient';
 
 export default {
-  emits: ['error', 'success'],
+  emits: ['error', 'success', 'same-tab'],
   name: 'LineLoginButton',
   props: {
     lang: { type: String, default: 'en' },
@@ -68,6 +68,7 @@ export default {
       );
       // ポップアップを利用できない場合は、同じタブでログイン画面を開く。
       if (!win || win.closed) {
+        this.$emit('same-tab');
         this.$refs.fallbackLink.click();
       }
     },

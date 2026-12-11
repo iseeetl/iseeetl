@@ -22,7 +22,7 @@ function parse(params, body) {
 async function update(params, body, identity, io) {
   const { kind, text, expected } = parse(params, body);
   const access = await authorizeRoomAccess(identity.user_id, identity.user_role, params.room_id,
-    { ...require('../../controllers/timeline/resourceOptions'), roomSelect: '_id floor member_only title collaborative_text_editing' });
+    { ...require('../../controllers/timeline/resourceOptions'), roomSelect: '_id floor member_only private_room title collaborative_text_editing' });
   const chat = await Chat.findOne({ _id: params.post_id, room: params.room_id, delete_flg: false });
   if (!chat) throw new AppError({ code: 'NOT_FOUND' });
   let item = chat;

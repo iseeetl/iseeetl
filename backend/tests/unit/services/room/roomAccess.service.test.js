@@ -359,7 +359,7 @@ describe('ルームとフロアの取得・確認', () => {
 
     expect(findActiveRoom).toHaveBeenCalledWith(
       'r1',
-      expect.objectContaining({ select: '_id floor member_only title', error: { code: 'INVALID_PARAMS' } })
+      expect.objectContaining({ select: '_id floor member_only private_room title', error: { code: 'INVALID_PARAMS' } })
     );
     expect(findActiveFloor).toHaveBeenCalledWith(
       'f1',

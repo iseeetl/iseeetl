@@ -57,7 +57,7 @@ exports.uploadRoomImage = async (body, files, jwtPayload) => {
   const userRole = jwtPayload && jwtPayload.user_role;
 
   await findActiveUser(userId, { error: { code: 'INVALID_PERMISSION' } });
-  const { floor } = await findRoomWithFloor(roomId, {
+  const { room, floor } = await findRoomWithFloor(roomId, {
     roomError: { code: 'INVALID_PARAMS' },
     floorError: { code: 'INVALID_PARAMS' },
   });
@@ -66,7 +66,7 @@ exports.uploadRoomImage = async (body, files, jwtPayload) => {
   }
 
   const floorMember = await FloorMember.findOne({ floor: floor._id, user: userId }).lean();
-  if (!(await canManageFloor({ role: userRole, floor, uid: userId, floorMember }))) {
+  if (!(await require('../services/room/privateRoom.service').manageRoom(room, { role: userRole, floor, uid: userId, floorMember }))) {
     throw new AppError({ code: 'FORBIDDEN' });
   }
 

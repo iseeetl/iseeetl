@@ -65,7 +65,7 @@ const authorizeRoomImageUpload = async (req, _res, next) => {
 
     const userId = req.jwtPayload?.user_id;
     const floorMember = await FloorMember.findOne({ floor: floor._id, user: userId }).lean();
-    if (!(await canManageFloor({ role: req.jwtPayload?.user_role, floor, uid: userId, floorMember }))) {
+    if (!(await require('../services/room/privateRoom.service').manageRoom(room, { role: req.jwtPayload?.user_role, floor, uid: userId, floorMember }))) {
       throw new AppError({ code: 'FORBIDDEN' });
     }
     saveTarget(req, { floorId, roomId }, { room, floor });
