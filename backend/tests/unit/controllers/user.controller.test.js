@@ -1,5 +1,6 @@
 jest.mock('../../../services/user.service', () => ({
   getUserDetail: jest.fn(),
+  enablePush: jest.fn(),
   updateUser: jest.fn(),
   changePassword: jest.fn(),
   getUserListPaginate: jest.fn(),
@@ -50,6 +51,30 @@ describe('ユーザのコントローラ', () => {
       userService.getUserDetail.mockRejectedValue(err);
 
       await controller.getUserDetail(req, res, next);
+
+      expect(next).toHaveBeenCalledWith(err);
+    });
+  });
+
+  describe('Push通知の有効化', () => {
+    test('認証済みの本人のIDだけを渡す', async () => {
+      const res = makeRes();
+      const next = makeNext();
+      userService.enablePush.mockResolvedValue({ push_enabled: true });
+
+      await controller.enablePush(makeReq({ user_id: 'u2' }), res, next);
+
+      expect(userService.enablePush).toHaveBeenCalledWith('u1', undefined);
+      expect(res.json).toHaveBeenCalledWith({ push_enabled: true });
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    test('サービスのエラーをnextへ渡す', async () => {
+      const err = new Error('enablePush failed');
+      const next = makeNext();
+      userService.enablePush.mockRejectedValueOnce(err);
+
+      await controller.enablePush(makeReq(), makeRes(), next);
 
       expect(next).toHaveBeenCalledWith(err);
     });

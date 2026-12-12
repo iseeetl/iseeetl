@@ -54,6 +54,8 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  // Rotated only when global delivery resumes. Never expose this counter in account responses.
+  push_delivery_version: { type: Number, min: 0, select: false },
   reply_push_enabled: {
     type: Boolean,
     default: true,

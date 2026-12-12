@@ -7,10 +7,15 @@ const invalid = () => { throw new AppError({ code: 'INVALID_PARAMS' }); };
 const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
 const only = (value, names) => isObject(value) && Object.keys(value).every(key => names.includes(key));
 const row = (notify, timeline, push, since) => ({ notify, timeline, push, since, timelineSince: since, pushSince: since });
+// Lean reads of older users omit fields that Mongoose would default to true.
+function profileReplyPush({ push_enabled, reply_push_enabled = true, replied_post_push_enabled = true } = {}) {
+  return {
+    ownReply: push_enabled === true && reply_push_enabled === true,
+    participantReply: push_enabled === true && replied_post_push_enabled === true,
+  };
+}
 function defaults({ legacyUser = {}, now = new Date() } = {}) {
-  const legacyPush = { ownReply: legacyUser.push_enabled === true && legacyUser.reply_push_enabled === true,
-    participantReply: legacyUser.push_enabled === true && legacyUser.replied_post_push_enabled === true,
-    ownSupplement: legacyUser.push_enabled === true };
+  const legacyPush = { ...profileReplyPush(legacyUser), ownSupplement: legacyUser.push_enabled === true };
   return { schemaVersion: 3, preserveOwnNotifications: true,
     roomActivity: row(true, true, false, now), relatedActivity: row(false, false, false, now),
     ownUpdates: row(true, true, Object.values(legacyPush).some(Boolean), now),
@@ -131,4 +136,4 @@ function eventVisible(event, preferences) {
   if (event.ai_kind && (!view.ai || view.hiddenAITagIds.includes(String(event.ai_tag_id || '__unknown__')))) return false;
   return true;
 }
-module.exports = { CATEGORIES, PUBLIC_CATEGORIES, MODES, scopesFor, scopeAllows, TYPES, defaults, normalize, normalizeContext, parsePatch, eventVisible, channelEnabled };
+module.exports = { CATEGORIES, PUBLIC_CATEGORIES, MODES, scopesFor, scopeAllows, TYPES, profileReplyPush, defaults, normalize, normalizeContext, parsePatch, eventVisible, channelEnabled };

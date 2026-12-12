@@ -22,7 +22,17 @@ const buildOneSignalExternalId = (userId) => {
   return `${EXTERNAL_ID_PREFIX}${digest}`;
 };
 
+// Preserve the identity of accounts already receiving notifications. When delivery
+// resumes, only browsers that explicitly opt in will log into the new identity.
+function buildDeliveryId(user) {
+  if (!user?._id) return null;
+  const version = (user.push_delivery_version ?? 0) + (user.push_enabled === true ? 0 : 1);
+  if (!Number.isSafeInteger(version) || version < 0) return null;
+  return buildOneSignalExternalId(version ? `${user._id}:delivery:${version}` : user._id);
+}
+
 module.exports = {
+  buildDeliveryId,
   buildOneSignalExternalId,
   EXTERNAL_ID_PREFIX,
   MIN_SECRET_BYTES,

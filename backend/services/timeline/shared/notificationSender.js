@@ -1,7 +1,8 @@
 const { dispatchNotification } = require('../../../integrations/onesignal/notification.client');
 const { getOneSignalConfig, isOneSignalEnabled } = require('../../../config/featureFlags');
 const logger = require('../../../utils/logger');
-const { buildOneSignalExternalId } = require('../../../integrations/onesignal/identity');
+const User = require('../../../models/User');
+const { buildDeliveryId } = require('../../../integrations/onesignal/identity');
 const { filterAuthorizedRoomUserIds } = require('../../room/roomAccess.service');
 
 const dispatchPushNotification = async ({ userIds, roomId, headings, contents, url, appId }) => {
@@ -11,9 +12,16 @@ const dispatchPushNotification = async ({ userIds, roomId, headings, contents, u
   const resolvedAppId = appId || getOneSignalConfig().appId;
   if (!resolvedAppId) return [];
 
-  let authorizedRecipientUserIds;
+  let recipientUserIds, externalUserIds;
   try {
-    authorizedRecipientUserIds = await filterAuthorizedRoomUserIds(userIds, roomId);
+    const authorized = await filterAuthorizedRoomUserIds(userIds, roomId);
+    if (!authorized.length) return [];
+    const recipients = await User.find({
+      _id: { $in: authorized }, push_enabled: true, delete_flg: false,
+    }).select('_id push_enabled push_delivery_version').lean();
+    const deliveryIds = new Map(recipients.map((user) => [String(user._id), buildDeliveryId(user)]));
+    recipientUserIds = authorized.filter((id) => deliveryIds.get(String(id)));
+    externalUserIds = [...new Set(recipientUserIds.map((id) => deliveryIds.get(String(id))))];
   } catch (error) {
     logger.warn(
       `[OneSignal] recipient authorization failed for room ${String(roomId)}:`,
@@ -22,9 +30,6 @@ const dispatchPushNotification = async ({ userIds, roomId, headings, contents, u
     return [];
   }
 
-  const externalUserIds = Array.from(
-    new Set(authorizedRecipientUserIds.map((userId) => buildOneSignalExternalId(userId)).filter(Boolean))
-  );
   if (!externalUserIds.length) return [];
 
   dispatchNotification({
@@ -36,7 +41,7 @@ const dispatchPushNotification = async ({ userIds, roomId, headings, contents, u
     url,
   });
 
-  return authorizedRecipientUserIds;
+  return recipientUserIds;
 };
 
 module.exports = {

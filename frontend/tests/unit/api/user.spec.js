@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import apiClient from '@/api/apiClient';
 import userApi from '@/api/user';
+import { enablePush } from '@/api/devicePush';
 
 describe('ユーザAPI', () => {
   let originalGet;
@@ -14,6 +15,19 @@ describe('ユーザAPI', () => {
   afterEach(() => {
     apiClient.get = originalGet;
     apiClient.post = originalPost;
+  });
+
+  it('Webプッシュの有効化では照合済みの配信用IDだけを送る', async () => {
+    const calls = [];
+    apiClient.post = (url, body) => {
+      calls.push({ url, body });
+      return Promise.resolve({ data: { push_enabled: true } });
+    };
+    await enablePush('verified-destination');
+    expect(calls).to.deep.equal([{
+      url: '/api/user/push/enable',
+      body: { onesignal_delivery_id: 'verified-destination' },
+    }]);
   });
 
   it('ユーザ詳細をGET /api/user/detailで取得する', async () => {

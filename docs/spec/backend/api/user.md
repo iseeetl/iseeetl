@@ -37,6 +37,33 @@
 - 401: TOKEN_INVALID / TOKEN_EXPIRED
 - 404: NOT_FOUND（認証後の再確認でログインユーザが存在しない、または論理削除済み）
 
+### POST /api/user/push/enable
+
+端末での通知登録後、ログイン中の本人のアカウントでPush通知を有効にする。端末ごとの登録・解除はクライアントで行う。
+
+#### 認証・権限
+
+- JWT必須
+
+#### リクエスト
+
+- `onesignal_delivery_id` に `/api/auth/push-identity` で取得して端末の登録と照合した本人の配信用IDを指定する。
+
+#### レスポンス
+
+- 200 OK
+- body: `{ "push_enabled": true }`（有効化済みでも同じ）
+
+#### エラー
+
+- 400: INVALID_PARAMS（配信用IDの未指定、不一致、または余分な項目）
+- 401: TOKEN_INVALID / TOKEN_EXPIRED / INVALID_PERMISSION
+- 503: EXTERNAL_FEATURE_DISABLED（`feature: oneSignalPush`。OneSignal無効時）
+
+#### データ更新・通知
+
+- アカウントが全体停止中のときだけ配信世代を更新し、有効化する。同じ世代の確認は何度でも行える。返信通知の設定は維持する。
+
 ### POST /api/user/update
 
 ログイン中ユーザのプロフィールと表示・通知設定を更新する。
@@ -52,9 +79,9 @@
   - image_name: 文字列（timestamp_MongoIdを基部とするファイル名）またはnull, 必須
   - lang: 文字列（[対応言語コード](../api-conventions.md#言語コード)）, 必須
   - eye_friendly_mode: 真偽値, 必須
-  - push_enabled: 真偽値, 必須
-  - reply_push_enabled: 真偽値, 必須
-  - replied_post_push_enabled: 真偽値, 必須
+  - push_enabled は旧クライアントの全体停止（false）だけを受け付ける。true は更新せず、有効化には `/api/user/push/enable` を使う。
+  - reply_push_enabled: 真偽値, 省略時は変更しない
+  - replied_post_push_enabled: 真偽値, 省略時は変更しない
 
 #### レスポンス
 

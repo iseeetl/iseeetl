@@ -51,7 +51,13 @@ describe('OneSignalの初期化とログイン', () => {
       },
     });
 
-    expect(initCalls).to.deep.equal([{ appId: 'app-id', notifyButton: { enable: false } }]);
+    expect(initCalls).to.deep.equal([{
+      appId: 'app-id',
+      notifyButton: { enable: false },
+      autoResubscribe: false,
+      welcomeNotification: { disable: true },
+      promptOptions: { slidedown: { prompts: [{ type: 'push', autoPrompt: false }] } },
+    }]);
     expect(window.__iseeetlOneSignalInitPromise).to.be.instanceOf(Promise);
   });
 
@@ -126,11 +132,13 @@ describe('OneSignalの初期化とログイン', () => {
     expect(document.getElementById(ONESIGNAL_SDK_SCRIPT_ID)).to.equal(null);
   });
 
-  it('OneSignal の初期化完了後にログインを呼ぶ', async () => {
+  it('OneSignal の初期化完了後にログインしても許可を求めたり購読を開始したりしない', async () => {
     const calls = [];
     window.OneSignalDeferred = undefined;
     window.__iseeetlOneSignalInitPromise = Promise.resolve();
     const os = {
+      User: { PushSubscription: { optIn: vi.fn() } },
+      Notifications: { requestPermission: vi.fn() },
       login: (...args) => {
         calls.push(args);
         return Promise.resolve();
@@ -144,6 +152,8 @@ describe('OneSignalの初期化とログイン', () => {
     await window.OneSignalDeferred[0](os);
 
     expect(calls).to.deep.equal([['ext-1']]);
+    expect(os.User.PushSubscription.optIn).not.toHaveBeenCalled();
+    expect(os.Notifications.requestPermission).not.toHaveBeenCalled();
   });
 
   it('OneSignal の初期化中はログインを待機する', async () => {

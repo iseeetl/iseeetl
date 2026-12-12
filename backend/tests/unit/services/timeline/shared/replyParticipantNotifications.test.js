@@ -1,7 +1,4 @@
-jest.mock('../../../../../models/User', () => ({
-  findOne: jest.fn(),
-  find: jest.fn(),
-}));
+jest.mock('../../../../../models/User', () => require('../../../_helpers/notificationRecipients')());
 jest.mock('../../../../../integrations/onesignal/notification.client', () => ({
   dispatchNotification: jest.fn(),
 }));
@@ -87,7 +84,7 @@ describe('返信参加者への通知', () => {
   });
 
   test('条件で絞り込んだ返信者へ通知する', async () => {
-    User.find.mockImplementation(() => ({
+    User.find.mockImplementationOnce(() => ({
       select: jest.fn().mockResolvedValue([{ _id: 'u2' }]),
     }));
 

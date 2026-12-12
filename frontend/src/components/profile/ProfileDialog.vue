@@ -158,28 +158,35 @@
         </div>
       </div>
 
-      <fieldset v-if="oneSignalPushAvailable" class="push-settings input-field">
+      <fieldset
+        v-if="oneSignalPushAvailable && (canTogglePush || committedProfile.pushEnabled)"
+        class="push-settings input-field"
+      >
         <legend class="push-settings__legend">
           {{ $t('Webプッシュ通知設定') }}
         </legend>
 
         <UiButton
+          v-if="canTogglePush"
           type="button"
           class="push-notify-button"
+          :data-device-enabled="pushEnabled"
           appearance="filled"
           tone="primary"
-          :disabled="loading || sending || committedProfile === null"
+          :disabled="sending"
           @click="togglePush"
         >
-          {{ pushEnabled ? $t('Webプッシュ通知を停止') : $t('Webプッシュ通知を開始') }}
+          {{ pushEnabled ? $t('deviceSetup.disable') : $t('deviceSetup.enable') }}
         </UiButton>
+
+        <p class="push-settings__scope">{{ $t('deviceSetup.allDevices') }}</p>
 
         <div class="push-settings__checkbox">
           <input
             id="reply_push"
             v-model="replyPushEnabled"
             type="checkbox"
-            :disabled="sending || !pushEnabled"
+            :disabled="sending || !committedProfile.pushEnabled"
           />
           <label for="reply_push">
             {{ $t('自分の投稿に返信があったときに通知を受け取る') }}
@@ -191,13 +198,25 @@
             id="replied_post_push"
             v-model="repliedPostPushEnabled"
             type="checkbox"
-            :disabled="sending || !pushEnabled"
+            :disabled="sending || !committedProfile.pushEnabled"
           />
           <label for="replied_post_push">
             {{ $t('自分が返信した投稿に新しい返信があったときに通知を受け取る') }}
           </label>
         </div>
       </fieldset>
+
+      <div class="input-field">
+        <UiButton
+          class="device-setup-button"
+          data-testid="profile-device-setup"
+          tone="primary"
+          :disabled="sending"
+          @click="$emit('open-device-setup')"
+        >
+          {{ $t('deviceSetup.title') }}
+        </UiButton>
+      </div>
 
       <div class="input-field">
         <UiButton
@@ -243,6 +262,8 @@ import UiButton from '@/components/ui/UiButton.vue';
 import UiField from '@/components/ui/UiField.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
 import { ALLOWED_IMAGE_TYPES, isAllowedImageFile, isImageSizeWithinLimit } from '@/constants/mediaConstants';
+import { devicePushState, setDevicePush, watchDevicePush } from '@/utils/devicePush.js';
+import { isIosBrowser } from '@/utils/installGuide.js';
 import { cropAndCompressImage } from '@/utils/imageUtil';
 import { normalizeSupportedLocale } from '@/utils/locale.js';
 import { useOptionsVuelidate } from '@/utils/validation';
@@ -252,7 +273,7 @@ const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value || {},
 
 export default {
   name: 'ProfileDialog',
-  emits: ['close', 'success', 'change-password'],
+  emits: ['close', 'success', 'change-password', 'open-device-setup'],
   components: {
     BaseEditDialog,
     ConfirmDialog,
@@ -285,7 +306,7 @@ export default {
       imageName: null,
       lang: null,
       eyeFriendlyMode: false,
-      pushEnabled: false,
+      devicePush: null,
       replyPushEnabled: true,
       repliedPostPushEnabled: true,
 
@@ -293,8 +314,6 @@ export default {
       committedProfile: null,
       initialSnapshot: null,
 
-      loading: true,
-      oneSignalSynced: false,
       sending: false,
       fetching: false,
       progressAmount: 0,
@@ -316,6 +335,10 @@ export default {
     dialogVisible(nextValue) {
       this.visible = nextValue;
     },
+    storedPushEnabled(enabled) {
+      // The setup guide can be opened on top of a profile with unsaved edits.
+      if (this.committedProfile && typeof enabled === 'boolean') this.committedProfile.pushEnabled = enabled;
+    },
   },
   beforeUnmount() {
     this.openGeneration += 1;
@@ -323,6 +346,16 @@ export default {
     this.stopOneSignalSync();
   },
   computed: {
+    storedPushEnabled() {
+      return this.$store.state?.user?.pushEnabled;
+    },
+    pushEnabled() {
+      return Boolean(this.devicePush?.ready && this.devicePush.owner === this.$store.getters.userId && this.committedProfile?.pushEnabled);
+    },
+    canTogglePush() {
+      return this.oneSignalPushAvailable && !isIosBrowser() &&
+        this.devicePush?.supported && this.devicePush.permission !== 'denied';
+    },
     oneSignalPushAvailable() {
       return this.$store.getters.oneSignalPushAvailable;
     },
@@ -359,55 +392,21 @@ export default {
       this.pendingCloseAction = null;
       this.fetchError = false;
       this.fetching = false;
-      this.loading = this.oneSignalPushAvailable;
     },
 
     startOneSignalSync() {
       this.stopOneSignalSync();
-      if (!this.oneSignalPushAvailable) {
-        this.loading = false;
-        return;
-      }
+      if (!this.oneSignalPushAvailable) return;
 
-      const generation = this.openGeneration;
-      const init = (OS) => {
-        if (!this.visible || generation !== this.openGeneration) return;
-        if (!(OS?.User?.PushSubscription && OS?.Notifications)) {
-          this.loading = false;
-          return;
-        }
-
-        this._osSdk = OS;
-        this.pushEnabled = Boolean(OS.User.PushSubscription.optedIn);
-        this.oneSignalSynced = true;
-        this.loading = false;
-        this._osSyncState = () => {
-          if (!this.visible || generation !== this.openGeneration) return;
-          this.pushEnabled = Boolean(OS.User.PushSubscription.optedIn);
-        };
-        OS.User.PushSubscription.addEventListener?.('change', this._osSyncState);
-        OS.Notifications.addEventListener?.('permissionChange', this._osSyncState);
-      };
-
-      if (window.OneSignal?.User?.PushSubscription) {
-        init(window.OneSignal);
-        return;
-      }
-
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-      window.OneSignalDeferred.push(init);
-      this.loading = false;
+      this._stopDevicePush = watchDevicePush((state) => {
+        this.devicePush = state;
+      }, this.$store);
     },
 
     stopOneSignalSync() {
-      if (this._osSyncState && this._osSdk?.User?.PushSubscription) {
-        this._osSdk.User.PushSubscription.removeEventListener?.('change', this._osSyncState);
-        this._osSdk.Notifications.removeEventListener?.('permissionChange', this._osSyncState);
-      }
-      this._osSyncState = null;
-      this._osSdk = null;
-      this.oneSignalSynced = false;
-      this.loading = false;
+      this._stopDevicePush?.();
+      this._stopDevicePush = null;
+      this.devicePush = null;
     },
 
     normalizeProfile(data = {}, fallback = {}) {
@@ -437,14 +436,11 @@ export default {
       };
     },
 
-    applyProfileToForm(profile, { preserveSyncedPush = false } = {}) {
+    applyProfileToForm(profile) {
       this.username = profile.username;
       this.imageName = profile.imageName;
       this.lang = profile.lang;
       this.eyeFriendlyMode = profile.eyeFriendlyMode;
-      if (!preserveSyncedPush || !this.oneSignalSynced) {
-        this.pushEnabled = profile.pushEnabled;
-      }
       this.replyPushEnabled = profile.replyPushEnabled;
       this.repliedPostPushEnabled = profile.repliedPostPushEnabled;
     },
@@ -480,13 +476,13 @@ export default {
         if (!this.visible || generation !== this.openGeneration) return;
         const profile = this.normalizeProfile(res.data, {
           lang: this.$store.getters.lang,
-          pushEnabled: this.pushEnabled,
+          pushEnabled: this.storedPushEnabled,
           replyPushEnabled: true,
           repliedPostPushEnabled: true,
         });
 
         this.committedProfile = profile;
-        this.applyProfileToForm(profile, { preserveSyncedPush: true });
+        this.applyProfileToForm(profile);
         this.originalLang = profile.lang;
         this.$i18n.locale = profile.lang;
         this.v$.$reset();
@@ -592,29 +588,20 @@ export default {
     },
 
     buildProfilePayload(imageNameForUpdate = this.imageName) {
-      return {
+      const payload = {
         username: this.username,
         image_name: imageNameForUpdate,
         lang: this.lang,
         eye_friendly_mode: this.eyeFriendlyMode,
-        push_enabled: this.pushEnabled,
-        reply_push_enabled: this.replyPushEnabled,
-        replied_post_push_enabled: this.repliedPostPushEnabled,
       };
-    },
-
-    buildCommittedProfilePayload(pushEnabled) {
-      if (!this.committedProfile) return null;
-
-      return {
-        username: this.committedProfile.username,
-        image_name: this.committedProfile.imageName,
-        lang: this.committedProfile.lang,
-        eye_friendly_mode: this.committedProfile.eyeFriendlyMode,
-        push_enabled: pushEnabled,
-        reply_push_enabled: this.committedProfile.replyPushEnabled,
-        replied_post_push_enabled: this.committedProfile.repliedPostPushEnabled,
-      };
+      // The device subscription is never part of a profile save. Only send edited account preferences.
+      if (this.committedProfile && this.replyPushEnabled !== this.committedProfile.replyPushEnabled) {
+        payload.reply_push_enabled = this.replyPushEnabled;
+      }
+      if (this.committedProfile && this.repliedPostPushEnabled !== this.committedProfile.repliedPostPushEnabled) {
+        payload.replied_post_push_enabled = this.repliedPostPushEnabled;
+      }
+      return payload;
     },
 
     updateProgress(progressEvent) {
@@ -687,9 +674,9 @@ export default {
         imageName: payload.image_name,
         lang: payload.lang,
         eyeFriendlyMode: payload.eye_friendly_mode,
-        pushEnabled: payload.push_enabled,
-        replyPushEnabled: payload.reply_push_enabled,
-        repliedPostPushEnabled: payload.replied_post_push_enabled,
+        pushEnabled: this.committedProfile?.pushEnabled,
+        replyPushEnabled: payload.reply_push_enabled ?? this.committedProfile?.replyPushEnabled,
+        repliedPostPushEnabled: payload.replied_post_push_enabled ?? this.committedProfile?.repliedPostPushEnabled,
       });
 
       this.committedProfile = profile;
@@ -716,64 +703,23 @@ export default {
     },
 
     async togglePush() {
-      if (!this.oneSignalPushAvailable || this.loading || this.sending || !this.committedProfile) return;
-
-      const OS = window.OneSignal;
-      if (!(OS?.User?.PushSubscription && OS?.Notifications)) {
-        this.setSnackbar(this.$t('Webプッシュ通知の初期化中です。時間をおいて再度お試しください'), 'alert');
-        return;
-      }
-
-      this.loading = true;
+      if (!this.canTogglePush || this.sending || !this.committedProfile) return;
+      const generation = this.openGeneration;
+      const enabled = !this.pushEnabled;
       this.sending = true;
-      let phase = 'subscription';
-
       try {
-        let nextPushEnabled;
-        if (this.pushEnabled) {
-          await OS.User.PushSubscription.optOut();
-          nextPushEnabled = false;
-        } else {
-          let permission = OS.Notifications.permission;
-          if (!permission) {
-            this.setSnackbar(this.$t('ブラウザ設定から通知許可を再設定してください'), 'alert');
-            permission = await OS.Notifications.requestPermission();
-            if (!permission) return;
-          }
-          await OS.User.PushSubscription.optIn();
-          nextPushEnabled = true;
-        }
-
-        this.pushEnabled = nextPushEnabled;
-        phase = 'persistence';
-        await this.persistPushPreference(nextPushEnabled);
-        this.setSnackbar(this.$t('プロフィールを更新しました'), 'status');
+        const state = await setDevicePush(enabled, { store: this.$store });
+        if (generation !== this.openGeneration) return;
+        this.devicePush = state;
+        if (enabled) this.committedProfile.pushEnabled = true;
+        this.setSnackbar(this.$t(enabled ? 'deviceSetup.enabled' : 'deviceSetup.disabled'));
       } catch (error) {
-        const message =
-          phase === 'subscription'
-            ? this.$t('Webプッシュ通知の設定に失敗しました')
-            : this.$t('プロフィールの更新に失敗しました');
-        this.handleApiError(error, message);
+        if (generation !== this.openGeneration) return;
+        this.devicePush = devicePushState(window.OneSignal, this.$store.getters.userId);
+        this.setSnackbar(this.$t(`deviceSetup.${error.code || 'failed'}`), 'alert');
       } finally {
-        this.sending = false;
-        this.loading = false;
-        this.progressAmount = 0;
+        if (generation === this.openGeneration) this.sending = false;
       }
-    },
-
-    async persistPushPreference(pushEnabled) {
-      const payload = this.buildCommittedProfilePayload(pushEnabled);
-      if (!payload) return;
-
-      await userApi.updateProfile(payload, {
-        onUploadProgress: this.updateProgress,
-      });
-
-      this.committedProfile = {
-        ...this.committedProfile,
-        pushEnabled,
-      };
-      this.dispatchProfileUpdate(this.committedProfile);
     },
 
     onPressCancelButton() {
@@ -923,8 +869,24 @@ export default {
   margin-top: 24px;
 }
 
-.password-change-button,
+.push-settings {
+  min-inline-size: 0;
+}
+
+.device-setup-button,
 .push-notify-button {
+  max-inline-size: 100%;
+  min-height: 44px;
+  margin-inline: 0;
+  white-space: normal;
+}
+
+.push-settings__scope {
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+
+.password-change-button {
   margin-inline-start: 0;
 }
 

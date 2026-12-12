@@ -64,6 +64,13 @@
         </li>
 
         <li>
+          <button type="button" class="app-menu__item" data-testid="app-menu-setup" @click="openSetup">
+            <UiIcon class="app-menu__item-icon" name="notifications_none" />
+            <span class="app-menu__item-text">{{ $t('deviceSetup.title') }}</span>
+          </button>
+        </li>
+
+        <li>
           <router-link :to="{ name: 'Tutorial' }" class="app-menu__item" @click="closeAppMenu">
             <UiIcon class="app-menu__item-icon" name="school" />
             <span class="app-menu__item-text">{{ $t('チュートリアル') }}</span>
@@ -295,7 +302,7 @@ import UiIcon from '@/components/ui/UiIcon.vue';
 import { withRoomContextQuery } from '@/utils/routeRoomContext';
 
 export default {
-  emits: ['open-profile', 'update:menuVisible'],
+  emits: ['open-device-setup', 'open-profile', 'update:menuVisible'],
   name: 'AppMenu',
   components: {
     UiButton,
@@ -325,6 +332,11 @@ export default {
       if (this.menuVisible) {
         this.$emit('update:menuVisible', false);
       }
+    },
+
+    openSetup() {
+      this.closeAppMenu();
+      this.$nextTick(() => this.$emit('open-device-setup'));
     },
 
     clickProfileButton() {

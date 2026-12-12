@@ -163,7 +163,7 @@ import { useOptionsVuelidate } from '@/utils/validation';
 import { required, minLength, maxLength, email } from '@vuelidate/validators';
 import { normalizeSupportedLocale, resolveBrowserLocale } from '@/utils/locale.js';
 import BackButton from '@/components/common/BackButton.vue';
-import { initializeOneSignalSdk, maybeLoginOneSignal } from '@/utils/onesignalHelpers';
+import { initializeOneSignalSdk } from '@/utils/onesignalHelpers';
 import GoogleLoginButton from '@/components/login/GoogleLoginButton.vue';
 import LineLoginButton from '@/components/login/LineLoginButton.vue';
 import UiButton from '@/components/ui/UiButton.vue';
@@ -226,6 +226,11 @@ export default {
     this.consumeOauthHashIfAny();
   },
   methods: {
+    async restorePushIdentity() {
+      try {
+        await this.$store.dispatch('doEnsureOneSignalIdentity');
+      } catch { /* A provider failure must not block login. */ }
+    },
     initializeOneSignalSdk() {
       return initializeOneSignalSdk();
     },
@@ -329,7 +334,7 @@ export default {
         });
 
         if (this.oneSignalPushAvailable) {
-          maybeLoginOneSignal(res.data.onesignal_external_id);
+          this.restorePushIdentity();
         }
 
         this.$i18n.locale = this.$store.getters.lang;
@@ -407,14 +412,7 @@ export default {
         repliedPostPushEnabled:
           typeof data.replied_post_push_enabled === 'boolean' ? data.replied_post_push_enabled : true,
       });
-      try {
-        if (this.oneSignalPushAvailable) {
-          maybeLoginOneSignal(data.onesignal_external_id);
-        }
-      } catch (_) {
-        // OneSignalのログインに失敗しても、アプリのログイン処理を続ける。
-        void _;
-      }
+      if (this.oneSignalPushAvailable) this.restorePushIdentity();
       this.$i18n.locale = this.$store.getters.lang || this.$i18n.locale;
       this.redirectAfterLogin(lineReturn);
       this.setSnackbar(this.$t('ログインしました'));

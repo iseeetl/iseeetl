@@ -1,3 +1,7 @@
+const syntheticMail = require('../../_helpers/syntheticMail');
+const oldPass = require('node:crypto').randomBytes(6).toString('hex');
+const newPass = require('node:crypto').randomBytes(6).toString('hex');
+const badPass = require('node:crypto').randomBytes(6).toString('hex');
 const express = require('express');
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
@@ -5,6 +9,7 @@ const bcrypt = require('bcrypt');
 jest.mock('../../../config/featureFlags', () => ({
   ...jest.requireActual('../../../config/featureFlags'),
   isOneSignalEnabled: jest.fn(() => true),
+  getOneSignalConfig: () => ({ externalIdSecret: 'synthetic-delivery-test-only'.repeat(2) }),
   isMailDeliveryEnabled: jest.fn(() => false),
 }));
 const User = require('../../../models/User');
@@ -37,7 +42,7 @@ describe('ユーザAPI', () => {
     test('有効なトークンでユーザ詳細を返す（HTTP 200）', async () => {
       const user = await User.create({
         username: 'Alice',
-        mail: 'alice@example.com',
+        mail: syntheticMail('alice'),
         lang: 'ja',
         role: 'User',
       });
@@ -56,11 +61,92 @@ describe('ユーザAPI', () => {
     });
   });
 
+  describe('Push通知の有効化', () => {
+    test('認証が必要で、他の項目の指定を拒否する', async () => {
+      await request(app).post('/user/push/enable').send({}).expect(401);
+      const user = await User.create({ username: 'Alice', role: 'User' });
+      const token = buildToken({ user_id: user.id, user_role: 'User' });
+      await request(app)
+        .post('/user/push/enable')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ user_id: user.id, reply_push_enabled: false })
+        .expect(400);
+      expect((await User.findById(user.id)).push_enabled).toBe(false);
+    });
+
+    test('2アカウント・3端末で、旧購読を復帰させず、確認した端末だけ同じ配信先を使う', async () => {
+      const { buildDeliveryId } = require('../../../integrations/onesignal/identity');
+      const account = await User.create({ username: 'Alice', role: 'User', push_enabled: false });
+      const other = await User.create({ username: 'Bob', role: 'User', push_enabled: true });
+      const auth = user => 'Bearer ' + buildToken({ user_id: user.id, user_role: 'User' });
+      const read = async user => (await request(app).get('/auth/push-identity')
+        .set('Authorization', auth(user)).expect(200)).body;
+      const enable = (user, delivery) => request(app).post('/user/push/enable')
+        .set('Authorization', auth(user)).send({ onesignal_delivery_id: delivery });
+      const profile = { username: 'Alice', image_name: null, lang: 'ja', eye_friendly_mode: false };
+      const update = data => request(app).post('/user/update').set('Authorization', auth(account))
+        .send({ ...profile, ...data }).expect(200);
+      const recipient = async () => buildDeliveryId(await User.findById(account.id).select('+push_delivery_version').lean());
+      const phone = await read(account);
+      const tablet = await read(account);
+      const pc = await read(other);
+      expect(pc.onesignal_delivery_id).toBe(pc.onesignal_external_id);
+      expect(phone.onesignal_delivery_id).not.toBe(phone.onesignal_external_id);
+      expect(phone.onesignal_delivery_id).toBe(tablet.onesignal_delivery_id);
+      await enable(account, pc.onesignal_delivery_id).expect(400);
+      await enable(account, phone.onesignal_external_id).expect(400);
+      await update({ push_enabled: true });
+      expect((await read(account)).push_enabled).toBe(false);
+      await Promise.all([phone, tablet].map(device => enable(account, device.onesignal_delivery_id).expect(200)));
+      expect(await recipient()).toBe(phone.onesignal_delivery_id);
+      expect(await recipient()).not.toBe(phone.onesignal_external_id);
+      await update({ lang: 'id' });
+      expect(await recipient()).toBe(tablet.onesignal_delivery_id);
+      expect(await read(other)).toEqual(pc);
+      await update({ push_enabled: false });
+      const next = await read(account);
+      expect(next.push_enabled).toBe(false);
+      expect(next.onesignal_delivery_id).not.toBe(phone.onesignal_delivery_id);
+      await enable(account, tablet.onesignal_delivery_id).expect(400);
+      await enable(account, next.onesignal_delivery_id).expect(200);
+      expect(await recipient()).toBe(next.onesignal_delivery_id);
+      expect(await read(other)).toEqual(pc);
+      const detail = await request(app).get('/user/detail').set('Authorization', auth(account)).expect(200);
+      expect(detail.body).not.toHaveProperty('push_delivery_version');
+    });
+
+    test('通知を有効にした後も、別端末のプロフィール保存で未指定の設定を維持する', async () => {
+      const user = await User.create({
+        username: 'Alice', role: 'User', lang: 'ja', reply_push_enabled: false,
+      });
+      const token = buildToken({ user_id: user.id, user_role: 'User' });
+      const auth = `Bearer ${token}`;
+      const { buildDeliveryId } = require('../../../integrations/onesignal/identity');
+      const delivery = { onesignal_delivery_id: buildDeliveryId(user) };
+      await request(app).post('/user/push/enable').set('Authorization', auth).send({}).expect(400);
+      await request(app).post('/user/push/enable').set('Authorization', auth).send(delivery).expect(200, { push_enabled: true });
+      await request(app).post('/user/push/enable').set('Authorization', auth).send(delivery).expect(200, { push_enabled: true });
+      const profile = { username: 'Alice2', image_name: null, lang: 'ja', eye_friendly_mode: true };
+      await request(app).post('/user/update').set('Authorization', auth).send(profile).expect(200);
+      expect(await User.findById(user.id)).toMatchObject({
+        ...profile, push_enabled: true, reply_push_enabled: false, replied_post_push_enabled: true,
+      });
+      await request(app)
+        .post('/user/update')
+        .set('Authorization', auth)
+        .send({ ...profile, replied_post_push_enabled: false })
+        .expect(200);
+      expect(await User.findById(user.id)).toMatchObject({
+        push_enabled: true, reply_push_enabled: false, replied_post_push_enabled: false,
+      });
+    });
+  });
+
   describe('プロフィールの更新', () => {
     test('ユーザ情報を更新できる（HTTP 200）', async () => {
       const user = await User.create({
         username: 'Alice',
-        mail: 'alice@example.com',
+        mail: syntheticMail('alice'),
         lang: 'ja',
         image_name: null,
         role: 'User',
@@ -88,11 +174,11 @@ describe('ユーザAPI', () => {
 
   describe('パスワードの変更', () => {
     test('現在のパスワードが一致すれば変更できる（HTTP 200）', async () => {
-      const password = 'OldPassw0rd';
+      const password = oldPass;
       const hashed = await bcrypt.hash(password, 10);
       const user = await User.create({
         username: 'Changer',
-        mail: 'changer@example.com',
+        mail: syntheticMail('changer'),
         lang: 'ja',
         role: 'User',
         password: hashed,
@@ -103,13 +189,13 @@ describe('ユーザAPI', () => {
       const res = await request(app)
         .post('/user/changepassword')
         .set('Authorization', `Bearer ${token}`)
-        .send({ old_password: password, new_password: 'NewPassw0rd' });
+        .send({ old_password: password, new_password: newPass });
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({});
 
       const updated = await User.findById(user._id).select('+password');
-      const ok = await updated.comparePassword('NewPassw0rd');
+      const ok = await updated.comparePassword(newPass);
       expect(ok).toBe(true);
       expect(updated.session_version).toBe(1);
 
@@ -118,7 +204,7 @@ describe('ユーザAPI', () => {
         .set('Authorization', `Bearer ${token}`);
       expect(oldTokenRes.status).toBe(401);
 
-      const login = await request(app).post('/auth/login').send({ mail: user.mail, password: 'NewPassw0rd' });
+      const login = await request(app).post('/auth/login').send({ mail: user.mail, password: newPass });
       expect(login.status).toBe(200);
       const newTokenPayload = jwt.verify(login.body.token, SECRET);
       expect(newTokenPayload.session_version).toBe(1);
@@ -129,11 +215,11 @@ describe('ユーザAPI', () => {
     });
 
     test('現在のパスワードが違えば変更を拒否する（HTTP 400）', async () => {
-      const password = 'OldPassw0rd';
+      const password = oldPass;
       const hashed = await bcrypt.hash(password, 10);
       const user = await User.create({
         username: 'ChangerFail',
-        mail: 'changer-fail@example.com',
+        mail: syntheticMail('changer-fail'),
         lang: 'ja',
         role: 'User',
         password: hashed,
@@ -144,7 +230,7 @@ describe('ユーザAPI', () => {
       const res = await request(app)
         .post('/user/changepassword')
         .set('Authorization', `Bearer ${token}`)
-        .send({ old_password: 'WrongPassw0rd', new_password: 'NewPassw0rd' });
+        .send({ old_password: badPass, new_password: newPass });
 
       expect(res.status).toBe(400);
     });
@@ -154,13 +240,13 @@ describe('ユーザAPI', () => {
     test('管理者は一覧を取得できる（HTTP 200）', async () => {
       const admin = await User.create({
         username: 'Admin',
-        mail: 'admin@example.com',
+        mail: syntheticMail('admin'),
         lang: 'ja',
         role: 'Administrator',
       });
       await User.create({
         username: 'Bob',
-        mail: 'bob@example.com',
+        mail: syntheticMail('bob'),
         lang: 'ja',
         role: 'User',
       });
@@ -180,7 +266,7 @@ describe('ユーザAPI', () => {
     test('200: search と delete_flg の組合せを total/pages/docs へ反映する', async () => {
       const admin = await User.create({
         username: 'FilterAdmin',
-        mail: 'filter-admin@example.com',
+        mail: syntheticMail('filter-admin'),
         lang: 'ja',
         role: 'Administrator',
       });
@@ -188,14 +274,14 @@ describe('ユーザAPI', () => {
       await User.create([
         ...Array.from({ length: 11 }, (_, index) => ({
           username: `${prefix} Active ${index}`,
-          mail: `user-filter-active-${index}@example.com`,
+          mail: syntheticMail(`user-filter-active-${index}`),
           lang: 'ja',
           role: 'Author',
           delete_flg: false,
         })),
         ...Array.from({ length: 2 }, (_, index) => ({
           username: `${prefix} Deleted ${index}`,
-          mail: `user-filter-deleted-${index}@example.com`,
+          mail: syntheticMail(`user-filter-deleted-${index}`),
           lang: 'ja',
           role: 'Author',
           delete_flg: true,
@@ -203,7 +289,7 @@ describe('ユーザAPI', () => {
         })),
         {
           username: 'UnmatchedUser',
-          mail: 'user-filter-unmatched@example.com',
+          mail: syntheticMail('user-filter-unmatched'),
           lang: 'ja',
           role: 'Author',
         },
@@ -238,7 +324,7 @@ describe('ユーザAPI', () => {
     test('管理者以外の一覧取得を拒否する（HTTP 403）', async () => {
       const user = await User.create({
         username: 'Bob',
-        mail: 'bob@example.com',
+        mail: syntheticMail('bob'),
         lang: 'ja',
         role: 'User',
       });
@@ -255,13 +341,13 @@ describe('ユーザAPI', () => {
     test('GETのクエリでページを指定して一覧を取得できる（HTTP 200）', async () => {
       const admin = await User.create({
         username: 'AdminQuery',
-        mail: 'admin-query@example.com',
+        mail: syntheticMail('admin-query'),
         lang: 'ja',
         role: 'Administrator',
       });
       await User.create({
         username: 'QueryUser',
-        mail: 'query-user@example.com',
+        mail: syntheticMail('query-user'),
         lang: 'ja',
         role: 'User',
       });
@@ -280,7 +366,7 @@ describe('ユーザAPI', () => {
     test('404: 存在しない対象ユーザを状態変更しない', async () => {
       const admin = await User.create({
         username: 'MissingTargetAdmin',
-        mail: 'missing-target-admin@example.com',
+        mail: syntheticMail('missing-target-admin'),
         lang: 'ja',
         role: 'Administrator',
       });
@@ -298,13 +384,13 @@ describe('ユーザAPI', () => {
     test('200: username/mail/role等を変えず論理削除・復元する', async () => {
       const admin = await User.create({
         username: 'LifecycleAdmin',
-        mail: 'lifecycle-admin@example.com',
+        mail: syntheticMail('lifecycle-admin'),
         lang: 'ja',
         role: 'Administrator',
       });
       const target = await User.create({
         username: 'LifecycleTarget',
-        mail: 'lifecycle-target@example.com',
+        mail: syntheticMail('lifecycle-target'),
         lang: 'en',
         image_name: 'profile.png',
         role: 'Editor',
@@ -349,13 +435,13 @@ describe('ユーザAPI', () => {
     test('管理者と有効なAI解析設定の投稿者は削除しない（HTTP 409）', async () => {
       const admin = await User.create({
         username: 'ProtectedAdminActor',
-        mail: 'protected-admin-actor@example.com',
+        mail: syntheticMail('protected-admin-actor'),
         lang: 'ja',
         role: 'Administrator',
       });
       const resultUser = await User.create({
         username: 'ProtectedResultUser',
-        mail: 'protected-result-user@example.com',
+        mail: syntheticMail('protected-result-user'),
         lang: 'ja',
         role: 'Author',
       });
@@ -398,13 +484,13 @@ describe('ユーザAPI', () => {
     test('管理者はユーザのプロフィールを更新できる（HTTP 200）', async () => {
       const admin = await User.create({
         username: 'AdminUpdate',
-        mail: 'admin-update@example.com',
+        mail: syntheticMail('admin-update'),
         lang: 'ja',
         role: 'Administrator',
       });
       const user = await User.create({
         username: 'Target',
-        mail: 'target@example.com',
+        mail: syntheticMail('target'),
         lang: 'ja',
         role: 'User',
       });
@@ -416,14 +502,14 @@ describe('ユーザAPI', () => {
         .send({
           _id: user._id.toString(),
           username: 'TargetUpdated',
-          mail: 'target-updated@example.com',
+          mail: syntheticMail('target-updated'),
           role: 'Author',
           delete_flg: false,
         });
 
       expect(res.status).toBe(200);
       expect(res.body.username).toBe('TargetUpdated');
-      expect(res.body.mail).toBe('target-updated@example.com');
+      expect(res.body.mail).toBe(syntheticMail('target-updated'));
       const unchangedUser = await User.findById(user._id);
       expect(unchangedUser.session_version).toBe(0);
     });
@@ -431,7 +517,7 @@ describe('ユーザAPI', () => {
     test('同じ削除状態なら編集でき、反対状態は409で状態も編集項目も維持する', async () => {
       const admin = await User.create({
         username: 'NullMailAdmin',
-        mail: 'null-mail-admin@example.com',
+        mail: syntheticMail('null-mail-admin'),
         lang: 'ja',
         role: 'Administrator',
       });
@@ -476,7 +562,7 @@ describe('ユーザAPI', () => {
     test('mail=nullのユーザへメールを設定でき、重複メールは拒否する', async () => {
       const admin = await User.create({
         username: 'SetMailAdmin',
-        mail: 'set-mail-admin@example.com',
+        mail: syntheticMail('set-mail-admin'),
         lang: 'ja',
         role: 'Administrator',
       });
@@ -488,7 +574,7 @@ describe('ユーザAPI', () => {
       });
       await User.create({
         username: 'SetMailOther',
-        mail: 'set-mail-other@example.com',
+        mail: syntheticMail('set-mail-other'),
         lang: 'ja',
         role: 'Author',
       });
@@ -505,34 +591,34 @@ describe('ユーザAPI', () => {
         .set('Authorization', `Bearer ${token}`)
         .send({
           ...basePayload,
-          mail: ' New-Line@Example.COM ',
+          mail: ` ${syntheticMail('New-Line').toUpperCase()} `,
         });
       const duplicateRes = await request(app)
         .post('/user/management/update')
         .set('Authorization', `Bearer ${token}`)
         .send({
           ...basePayload,
-          mail: 'set-mail-other@example.com',
+          mail: syntheticMail('set-mail-other'),
         });
 
       expect(setMailRes.status).toBe(200);
-      expect(setMailRes.body.mail).toBe('new-line@example.com');
+      expect(setMailRes.body.mail).toBe(syntheticMail('new-line'));
       expect(duplicateRes.status).toBe(409);
       const unchangedTarget = await User.findById(target._id);
-      expect(unchangedTarget.mail).toBe('new-line@example.com');
+      expect(unchangedTarget.mail).toBe(syntheticMail('new-line'));
     });
 
     test('管理者がパスワードを変更すると発行済みの全JWTが無効になる（HTTP 200）', async () => {
       const admin = await User.create({
         username: 'AdminPassword',
-        mail: 'admin-password@example.com',
+        mail: syntheticMail('admin-password'),
         lang: 'ja',
         role: 'Administrator',
       });
       const user = await User.create({
         username: 'PasswordTarget',
-        mail: 'password-target@example.com',
-        password: 'OldPassw0rd',
+        mail: syntheticMail('password-target'),
+        password: oldPass,
         lang: 'ja',
         role: 'User',
       });
@@ -552,8 +638,8 @@ describe('ユーザAPI', () => {
         .send({
           _id: user._id.toString(),
           username: 'PasswordTarget',
-          mail: 'password-target@example.com',
-          password: 'NewPassw0rd',
+          mail: syntheticMail('password-target'),
+          password: newPass,
           role: 'Author',
           delete_flg: false,
         });
@@ -561,7 +647,7 @@ describe('ユーザAPI', () => {
       expect(updateRes.status).toBe(200);
       const updatedUser = await User.findById(user._id).select('+password');
       expect(updatedUser.session_version).toBe(1);
-      await expect(updatedUser.comparePassword('NewPassw0rd')).resolves.toBe(true);
+      await expect(updatedUser.comparePassword(newPass)).resolves.toBe(true);
 
       const oldSessionResponses = await Promise.all(
         oldTokens.map((token) => request(app).get('/user/detail').set('Authorization', `Bearer ${token}`))
@@ -572,13 +658,13 @@ describe('ユーザAPI', () => {
     test('管理者への昇格は拒否し、開発者への変更は許可する', async () => {
       const admin = await User.create({
         username: 'RoleGuardAdmin',
-        mail: 'role-guard-admin@example.com',
+        mail: syntheticMail('role-guard-admin'),
         lang: 'ja',
         role: 'Administrator',
       });
       const target = await User.create({
         username: 'RoleGuardTarget',
-        mail: 'role-guard-target@example.com',
+        mail: syntheticMail('role-guard-target'),
         lang: 'ja',
         role: 'Author',
       });
@@ -586,7 +672,7 @@ describe('ユーザAPI', () => {
       const basePayload = {
         _id: target._id.toString(),
         username: 'RoleGuardTarget',
-        mail: 'role-guard-target@example.com',
+        mail: syntheticMail('role-guard-target'),
         delete_flg: false,
       };
 
@@ -614,13 +700,13 @@ describe('ユーザAPI', () => {
     test('409: 管理者は降格も論理削除もできない', async () => {
       const admin = await User.create({
         username: 'AdminActor',
-        mail: 'admin-actor@example.com',
+        mail: syntheticMail('admin-actor'),
         lang: 'ja',
         role: 'Administrator',
       });
       const target = await User.create({
         username: 'ProtectedAdmin',
-        mail: 'protected-admin@example.com',
+        mail: syntheticMail('protected-admin'),
         lang: 'ja',
         role: 'Administrator',
       });
@@ -628,7 +714,7 @@ describe('ユーザAPI', () => {
       const basePayload = {
         _id: target._id.toString(),
         username: 'ProtectedAdmin',
-        mail: 'protected-admin@example.com',
+        mail: syntheticMail('protected-admin'),
       };
 
       const demoteRes = await request(app)
@@ -658,13 +744,13 @@ describe('ユーザAPI', () => {
     test('200: 管理者のロールと論理削除状態を維持すればユーザ情報を更新できる', async () => {
       const admin = await User.create({
         username: 'ProfileAdminActor',
-        mail: 'profile-admin-actor@example.com',
+        mail: syntheticMail('profile-admin-actor'),
         lang: 'ja',
         role: 'Administrator',
       });
       const target = await User.create({
         username: 'ProfileAdminTarget',
-        mail: 'profile-admin-target@example.com',
+        mail: syntheticMail('profile-admin-target'),
         lang: 'ja',
         role: 'Administrator',
       });
@@ -676,14 +762,14 @@ describe('ユーザAPI', () => {
         .send({
           _id: target._id.toString(),
           username: 'UpdatedAdminTarget',
-          mail: 'updated-admin-target@example.com',
+          mail: syntheticMail('updated-admin-target'),
           role: 'Administrator',
           delete_flg: false,
         });
 
       expect(res.status).toBe(200);
       expect(res.body.username).toBe('UpdatedAdminTarget');
-      expect(res.body.mail).toBe('updated-admin-target@example.com');
+      expect(res.body.mail).toBe(syntheticMail('updated-admin-target'));
       expect(res.body.role).toBe('Administrator');
       expect(res.body.delete_flg).toBe(false);
     });
@@ -691,19 +777,19 @@ describe('ユーザAPI', () => {
     test('メールアドレスの重複を拒否する（HTTP 409）', async () => {
       const admin = await User.create({
         username: 'AdminDup',
-        mail: 'admin-dup@example.com',
+        mail: syntheticMail('admin-dup'),
         lang: 'ja',
         role: 'Administrator',
       });
       const user = await User.create({
         username: 'DupTarget',
-        mail: 'dup-target@example.com',
+        mail: syntheticMail('dup-target'),
         lang: 'ja',
         role: 'User',
       });
       await User.create({
         username: 'DupOther',
-        mail: 'dup-other@example.com',
+        mail: syntheticMail('dup-other'),
         lang: 'ja',
         role: 'User',
       });
@@ -715,7 +801,7 @@ describe('ユーザAPI', () => {
         .send({
           _id: user._id.toString(),
           username: 'DupTarget',
-          mail: 'dup-other@example.com',
+          mail: syntheticMail('dup-other'),
           role: 'Author',
           delete_flg: false,
         });
@@ -726,13 +812,13 @@ describe('ユーザAPI', () => {
     test('不正なロールを拒否する（HTTP 400）', async () => {
       const admin = await User.create({
         username: 'AdminBadRole',
-        mail: 'admin-badrole@example.com',
+        mail: syntheticMail('admin-badrole'),
         lang: 'ja',
         role: 'Administrator',
       });
       const user = await User.create({
         username: 'BadRoleTarget',
-        mail: 'badrole-target@example.com',
+        mail: syntheticMail('badrole-target'),
         lang: 'ja',
         role: 'User',
       });
@@ -744,7 +830,7 @@ describe('ユーザAPI', () => {
         .send({
           _id: user._id.toString(),
           username: 'BadRoleTarget',
-          mail: 'badrole-target@example.com',
+          mail: syntheticMail('badrole-target'),
           role: 'invalid-role',
           delete_flg: false,
         });
@@ -755,13 +841,13 @@ describe('ユーザAPI', () => {
     test('管理者以外の更新を拒否する（HTTP 403）', async () => {
       const user = await User.create({
         username: 'NotAdmin',
-        mail: 'not-admin@example.com',
+        mail: syntheticMail('not-admin'),
         lang: 'ja',
         role: 'User',
       });
       const target = await User.create({
         username: 'TargetUser',
-        mail: 'target-user@example.com',
+        mail: syntheticMail('target-user'),
         lang: 'ja',
         role: 'User',
       });
@@ -773,7 +859,7 @@ describe('ユーザAPI', () => {
         .send({
           _id: target._id.toString(),
           username: 'TargetUser',
-          mail: 'target-user@example.com',
+          mail: syntheticMail('target-user'),
           role: 'Author',
           delete_flg: false,
         });

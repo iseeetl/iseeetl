@@ -2,10 +2,15 @@ import { expect, vi } from 'vitest';
 import { shallowMount } from '../../helpers/testUtils';
 import uploadApi from '@/api/upload';
 import userApi from '@/api/user';
+import { enablePush } from '@/api/devicePush';
+import { maybeLoginOneSignal } from '@/utils/onesignalHelpers';
+import { isIosBrowser } from '@/utils/installGuide.js';
 import ProfileDialog from '@/components/profile/ProfileDialog.vue';
 import { cropAndCompressImage } from '@/utils/imageUtil';
 import flushPromises from '../../helpers/flushPromises';
 
+vi.mock('@/api/devicePush', () => ({ enablePush: vi.fn() }));
+vi.mock('@/utils/installGuide.js', () => ({ isIosBrowser: vi.fn(() => false) }));
 vi.mock('@/utils/imageUtil', () => ({ cropAndCompressImage: vi.fn() }));
 
 const BaseEditDialogStub = {
@@ -93,18 +98,31 @@ const profileResponse = (imageName = 'saved-a.jpg', overrides = {}) => ({
 
 const mountedWrappers = [];
 
+async function confirmLogin(enable = false) {
+  const os = window.OneSignal;
+  os.login = vi.fn();
+  os.User.externalId = 'external-1';
+  vi.stubGlobal('__iseeetlOneSignalInitPromise', Promise.resolve());
+  window.OneSignalDeferred = { push: (fn) => fn(os) };
+  return maybeLoginOneSignal('external-1', { userId: 'user-1', enable });
+}
+
 const createStoreMock = (overrides = {}) => {
-  const dispatch = overrides.dispatch || vi.fn(() => Promise.resolve());
+  const dispatch = overrides.dispatch || vi.fn(async (type) =>
+    type === 'doEnsureOneSignalIdentity' ? confirmLogin(true) : undefined
+  );
   return {
     store: {
       getters: {
         userId: 'user-1',
+        userIsLogin: true,
         userRole: 'Author',
         lang: 'ja',
         oneSignalPushAvailable: false,
         ...(overrides.getters || {}),
       },
       dispatch,
+      commit: vi.fn(),
     },
     dispatch,
   };
@@ -203,6 +221,8 @@ describe('プロフィールの編集', () => {
       data: { image_name: 'uploaded-b.jpg' },
     });
     cropAndCompressImage.mockReset();
+    enablePush.mockReset().mockResolvedValue({ data: { push_enabled: true } });
+    isIosBrowser.mockReturnValue(false);
   });
 
   afterEach(() => {
@@ -211,6 +231,7 @@ describe('プロフィールの編集', () => {
     else delete window.OneSignal;
     if (hadOneSignalDeferred) window.OneSignalDeferred = originalOneSignalDeferred;
     else delete window.OneSignalDeferred;
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -296,29 +317,44 @@ describe('プロフィールの編集', () => {
     expect(wrapper.find('.push-settings').exists()).to.equal(false);
     expect(addEventListener).not.toHaveBeenCalled();
     expect(window.OneSignalDeferred).to.deep.equal([]);
-    expect(wrapper.vm.loading).to.equal(false);
+    expect(wrapper.get('[data-testid="profile-device-setup"]').exists()).to.equal(true);
   });
 
   it('OneSignal未初期化時は購読変更を中断しプロフィール保存を呼ばない', async () => {
     window.OneSignalDeferred = [];
-    const { wrapper, dispatch } = createWrapper({
+    const { wrapper } = createWrapper({
       store: { getters: { oneSignalPushAvailable: true } },
     });
     await openDialog(wrapper);
 
     expect(window.OneSignalDeferred).to.have.lengthOf(1);
-    expect(wrapper.vm.loading).to.equal(false);
-
+    expect(wrapper.find('.push-notify-button').exists()).to.equal(false);
     await wrapper.vm.togglePush();
-
+    expect(enablePush).not.toHaveBeenCalled();
     expect(updateProfileSpy).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith('doShowSnackbar', {
-      message: 'Webプッシュ通知の初期化中です。時間をおいて再度お試しください',
-      role: 'alert',
-    });
+  });
+
+  it.each(['ios', 'denied', 'unsupported'])('%s では無効な許可ボタンを出さず、設定手順を開ける', async (mode) => {
+    isIosBrowser.mockReturnValue(mode === 'ios');
+    const requestPermission = vi.fn();
+    window.OneSignal = {
+      Notifications: { isPushSupported: () => mode !== 'unsupported', requestPermission },
+      User: { PushSubscription: { optedIn: false } },
+    };
+    if (mode === 'denied') vi.stubGlobal('Notification', { permission: 'denied' });
+    const { wrapper } = createWrapper({ store: { getters: { oneSignalPushAvailable: true } } });
+    await openDialog(wrapper);
+    await wrapper.setData({ username: 'Unsaved' });
+    expect(wrapper.find('.push-notify-button').exists()).to.equal(false);
+    await wrapper.get('[data-testid="profile-device-setup"]').trigger('click');
+    expect(wrapper.emitted('open-device-setup')).to.have.lengthOf(1);
+    expect(wrapper.vm.username).to.equal('Unsaved');
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(updateProfileSpy).not.toHaveBeenCalled();
   });
 
   it('openedでOneSignal リスナーを登録しclosedで同じリスナーを解除する', async () => {
+    fetchDetailSpy.mockResolvedValueOnce({ data: profileResponse(null, { push_enabled: true }) });
     const addSubscriptionListener = vi.fn();
     const removeSubscriptionListener = vi.fn();
     const addPermissionListener = vi.fn();
@@ -327,15 +363,18 @@ describe('プロフィールの編集', () => {
       User: {
         PushSubscription: {
           optedIn: true,
+          id: 'subscription-id',
           addEventListener: addSubscriptionListener,
           removeEventListener: removeSubscriptionListener,
         },
       },
       Notifications: {
+        permission: true,
         addEventListener: addPermissionListener,
         removeEventListener: removePermissionListener,
       },
     };
+    await confirmLogin();
     const { wrapper } = createWrapper({
       store: { getters: { oneSignalPushAvailable: true } },
     });
@@ -347,6 +386,9 @@ describe('プロフィールの編集', () => {
     expect(addSubscriptionListener).toHaveBeenCalledWith('change', expect.any(Function));
     expect(addPermissionListener).toHaveBeenCalledWith('permissionChange', expect.any(Function));
     expect(wrapper.vm.pushEnabled).to.equal(true);
+    window.OneSignal.User.PushSubscription.optedIn = false;
+    subscriptionHandler();
+    expect(wrapper.vm.pushEnabled).to.equal(false);
 
     await wrapper.setProps({ dialogVisible: false });
     await closeDialog(wrapper);
@@ -475,13 +517,67 @@ describe('プロフィールの編集', () => {
     });
   });
 
-  it('プッシュ通知の購読変更では未保存の入力を送らず、保存済みのプロフィールだけを使う', async () => {
+  it.each([false, true])('端末の購読状態 %s とアカウントの設定が異なってもプロフィール保存で通知を変更しない', async (optedIn) => {
+    window.OneSignal = {
+      Notifications: { permission: optedIn },
+      User: { PushSubscription: { id: 'subscription-id', optedIn } },
+    };
+    fetchDetailSpy.mockResolvedValueOnce({
+      data: profileResponse(null, { push_enabled: !optedIn, reply_push_enabled: false }),
+    });
+    const { wrapper } = createWrapper({ store: { getters: { oneSignalPushAvailable: true } } });
+    await openDialog(wrapper);
+    await wrapper.setData({ lang: 'id' });
+    await wrapper.vm.editUser();
+    const payload = updateProfileSpy.mock.calls[0][0];
+    expect(payload.lang).to.equal('id');
+    expect(payload).not.toHaveProperty('push_enabled');
+    expect(payload).not.toHaveProperty('reply_push_enabled');
+    expect(payload).not.toHaveProperty('replied_post_push_enabled');
+    expect(wrapper.vm.committedProfile.pushEnabled).to.equal(!optedIn);
+    expect(wrapper.vm.committedProfile.replyPushEnabled).to.equal(false);
+    expect(enablePush).not.toHaveBeenCalled();
+  });
+
+  it('変更した返信設定だけを送る', async () => {
+    const { wrapper } = createWrapper();
+    await openDialog(wrapper);
+    await wrapper.setData({ replyPushEnabled: false });
+    await wrapper.vm.editUser();
+    const payload = updateProfileSpy.mock.calls[0][0];
+    expect(payload.reply_push_enabled).to.equal(false);
+    expect(payload).not.toHaveProperty('replied_post_push_enabled');
+    expect(payload).not.toHaveProperty('push_enabled');
+  });
+
+  it('端末の購読を停止してもアカウントの通知やプロフィールに触れない', async () => {
+    const subscription = { id: 'device', optedIn: true, optOut: vi.fn(async () => { subscription.optedIn = false; }) };
+    window.OneSignal = { User: { PushSubscription: subscription }, Notifications: { permission: true } };
+    await confirmLogin();
+    fetchDetailSpy.mockResolvedValueOnce({ data: profileResponse(null, { push_enabled: true }) });
+    const { wrapper, store } = createWrapper({ store: { getters: { oneSignalPushAvailable: true } } });
+    await openDialog(wrapper);
+    await wrapper.get('.push-notify-button').trigger('click');
+    await flushPromises();
+    expect(subscription.optOut).toHaveBeenCalledOnce();
+    expect(wrapper.vm.pushEnabled).to.equal(false);
+    expect(wrapper.get('.push-notify-button').attributes('data-device-enabled')).to.equal('false');
+    expect(wrapper.get('#reply_push').element.disabled).to.equal(false);
+    expect(wrapper.vm.committedProfile.pushEnabled).to.equal(true);
+    expect(store.commit).not.toHaveBeenCalled();
+    expect(enablePush).not.toHaveBeenCalled();
+    expect(updateProfileSpy).not.toHaveBeenCalled();
+  });
+
+  it('通知を有効にしてもプロフィールを保存せず、編集中の入力を保持する', async () => {
     const addEventListener = vi.fn();
     const removeEventListener = vi.fn();
-    const optIn = vi.fn(() => Promise.resolve());
+    const optIn = vi.fn(async () => { window.OneSignal.User.PushSubscription.optedIn = true; });
     window.OneSignal = {
       User: {
+        externalId: 'external-1',
         PushSubscription: {
+          id: 'subscription-id',
           optedIn: false,
           optIn,
           optOut: vi.fn(() => Promise.resolve()),
@@ -521,38 +617,21 @@ describe('プロフィールの編集', () => {
     await wrapper.vm.togglePush();
 
     expect(optIn).toHaveBeenCalledOnce();
-    expect(updateProfileSpy).toHaveBeenCalledWith(
-      {
-        username: 'Committed User',
-        image_name: 'committed.jpg',
-        lang: 'ja',
-        eye_friendly_mode: false,
-        push_enabled: true,
-        reply_push_enabled: true,
-        replied_post_push_enabled: false,
-      },
-      expect.objectContaining({ onUploadProgress: expect.any(Function) })
-    );
+    expect(enablePush).toHaveBeenCalledWith('external-1');
+    expect(updateProfileSpy).not.toHaveBeenCalled();
     expect(wrapper.vm.username).to.equal('Unsaved User');
     expect(wrapper.vm.lang).to.equal('en');
     expect(wrapper.vm.eyeFriendlyMode).to.equal(true);
     expect(wrapper.vm.replyPushEnabled).to.equal(false);
-    expect(dispatch).toHaveBeenCalledWith(
-      'doUpdateProfile',
-      expect.objectContaining({
-        name: 'Committed User',
-        imageName: 'committed.jpg',
-        lang: 'ja',
-        eyeFriendlyMode: false,
-        pushEnabled: true,
-      })
-    );
+    expect(wrapper.vm.committedProfile.pushEnabled).to.equal(true);
+    expect(dispatch).not.toHaveBeenCalledWith('doUpdateProfile', expect.anything());
     expect(wrapper.emitted('success')).to.equal(undefined);
   });
 
   it('OneSignal購読変更に失敗した場合はプロフィールを保存しない', async () => {
     window.OneSignal = {
       User: {
+        externalId: 'external-1',
         PushSubscription: {
           optedIn: false,
           optIn: vi.fn(() => Promise.reject(new Error('subscription failed'))),
@@ -577,7 +656,7 @@ describe('プロフィールの編集', () => {
     expect(updateProfileSpy).not.toHaveBeenCalled();
     const snackbar = dispatch.mock.calls.find(([type]) => type === 'doShowSnackbar');
     expect(snackbar[1].role).to.equal('alert');
-    expect(snackbar[1].message).to.match(/^Webプッシュ通知の設定に失敗しました/);
+    expect(snackbar[1].message).to.equal('deviceSetup.failed');
   });
 
   it('画像アイコンからファイル選択を開き、送信中は操作を無効にする', async () => {

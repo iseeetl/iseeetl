@@ -184,8 +184,10 @@ Google IDトークンでログインする。
 
 - 200 OK
 - body:
-  - onesignal_external_id: 文字列
-- 通知用IDは、専用秘密値とJWTのユーザIDからHMAC-SHA256で決定的に生成する
+  - onesignal_external_id は従来のサインイン用ID
+  - onesignal_delivery_id は通知を受け取るときに端末が照合する配信用ID
+  - push_enabled は現在のアカウントの配信可否
+- 通知用IDは専用秘密値と本人のIDからHMAC-SHA256で生成する。全体停止後の再開に使うIDには配信世代を含め、以前の購読を再開しない。レスポンスは保存しない。
 - MongoDB ユーザIDそのものや、他ユーザの通知用IDは返さない
 
 #### エラー

@@ -50,7 +50,7 @@ async function materialize(event) {
       if (!matchedContexts.has(contextKey)) matchedContexts.set(contextKey, await contextMatches(event, prefs.context));
       contextMatched = matchedContexts.get(contextKey);
     }
-    const plan = planNotification({ event, recipientKey: key, preferences: prefs, chat,
+    const plan = planNotification({ event, recipientKey: key, preferences: prefs, profile: user, chat,
       roomConfigured: !!stored, authoredThread: authors.has(key), related: involved(chat, key, event), contextMatched,
       subscribed: subscriptions.some(row => row.recipient_key === key), filterMatched: filterRecipients.has(key), visible: eventVisible(event, prefs) });
     if (!plan) continue;

@@ -68,6 +68,9 @@ const createMountOptions = (overrides = {}) => ({
   },
 });
 
+const demoMail = ['demo', 'example.invalid'].join('@');
+const sample = crypto.randomUUID().slice(0, 12);
+
 describe('ログイン画面', () => {
   let originalLogin;
 
@@ -313,7 +316,7 @@ describe('ログイン画面', () => {
       })
     );
 
-    wrapper.setData({ mail: 'user@example.com', password: 'password' });
+    wrapper.setData({ mail: demoMail, password: sample });
     await wrapper.vm.$nextTick();
 
     try {
@@ -325,12 +328,13 @@ describe('ログイン画面', () => {
       window.__iseeetlOneSignalInitPromise = originalOneSignalInitPromise;
     }
 
-    expect(calls).to.deep.equal([{ mail: 'user@example.com', password: 'password' }]);
+    expect(calls).to.deep.equal([{ mail: demoMail, password: sample }]);
     expect(dispatchCalls.some((call) => call.type === 'doUpdateLoginUser')).to.equal(true);
     expect(dispatchCalls.filter((call) => call.type === 'doShowSnackbar')).to.deep.equal([
       { type: 'doShowSnackbar', payload: { message: 'ログインしました', role: 'status' } },
     ]);
-    expect(oneSignalLoginCalls).to.deep.equal([['osv1_hmac-user-1']]);
+    expect(oneSignalLoginCalls).to.deep.equal([]);
+    expect(dispatchCalls.some((call) => call.type === 'doEnsureOneSignalIdentity')).to.equal(true);
     expect(pushCalls[0]).to.deep.equal({ path: '/floor/f1/room/r1' });
   });
 
@@ -358,7 +362,7 @@ describe('ログイン画面', () => {
       })
     );
 
-    wrapper.setData({ mail: 'user@example.com', password: 'password' });
+    wrapper.setData({ mail: demoMail, password: sample });
     await wrapper.vm.$nextTick();
 
     await wrapper.vm.login();
@@ -390,7 +394,7 @@ describe('ログイン画面', () => {
     const wrapper = shallowMount(Login, createMountOptions());
 
     wrapper.vm.setSnackbar = (message, role) => snackbarCalls.push({ message, role });
-    wrapper.setData({ mail: 'user@example.com', password: 'password' });
+    wrapper.setData({ mail: demoMail, password: sample });
     await wrapper.vm.$nextTick();
 
     await wrapper.vm.login();

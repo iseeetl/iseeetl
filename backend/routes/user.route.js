@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { body } = require('express-validator');
 const { validateUserName, validateLang, validatePage, validateMongoId } = require('../validates/base.validate');
 const { validateImageName } = require('../validates/media.validate');
 const {
@@ -28,6 +29,15 @@ const {
 } = require('../validates/aiAnalysisSetting.validate');
 
 router.get('/detail', ensureJsonWebToken, userController.getUserDetail);
+
+router.post(
+  '/push/enable',
+  ensureJsonWebToken,
+  validateAllowedBodyFields(['onesignal_delivery_id']),
+  body('onesignal_delivery_id').isString().bail().matches(/^osv1_[a-f0-9]{64}$/),
+  finalize,
+  userController.enablePush
+);
 
 router.post(
   '/update',

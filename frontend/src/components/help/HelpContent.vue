@@ -1,5 +1,7 @@
 <template>
   <div class="help-content" data-testid="help-content">
+    <UiButton v-if="openDeviceSetup && contentName === 'help'" tone="primary" class="help-setup"
+      data-testid="help-setup" @click="openDeviceSetup">{{ $t('deviceSetup.title') }}</UiButton>
     <div v-if="contentLoadFailed" class="help-content-error" data-testid="help-content-error" role="alert">
       {{ $t('ヘルプ内容を読み込めませんでした') }}
     </div>
@@ -14,6 +16,7 @@
 </template>
 
 <script>
+import UiButton from '@/components/ui/UiButton.vue';
 import { createLocalizedStaticContentMixin } from '@/mixins/localizedStaticContent';
 
 const CAPABILITY_MARKERS = Object.freeze([
@@ -31,6 +34,8 @@ const removeMarkedElements = (container, marker, visible) => {
 
 export default {
   name: 'HelpContent',
+  components: { UiButton },
+  inject: { openDeviceSetup: { default: null } },
   mixins: [createLocalizedStaticContentMixin()],
   props: {
     contentName: {
@@ -68,6 +73,10 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.help-setup.ui-button { height: auto; min-height: 44px; white-space: normal; }
+</style>
 
 <style scoped>
 .help-content {

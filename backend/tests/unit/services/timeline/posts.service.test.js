@@ -1,3 +1,4 @@
+jest.mock('../../../../models/User', () => require('../../_helpers/notificationRecipients')());
 jest.mock('../../../../services/media/reference', () => ({
   validateMediaChanges: jest.fn(),
 }));

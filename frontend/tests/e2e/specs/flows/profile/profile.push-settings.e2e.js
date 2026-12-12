@@ -29,7 +29,7 @@ const readPushState = (browser, onRead) => {
           window.OneSignal.Notifications &&
           window.OneSignal.Notifications.permission
         ),
-        pushEnabled: reply ? !reply.disabled : false,
+        pushEnabled: button ? button.dataset.deviceEnabled === 'true' : false,
         replyPushEnabled: reply ? !!reply.checked : false,
         repliedPostPushEnabled: replied ? !!replied.checked : false,
       };
@@ -160,8 +160,7 @@ module.exports = {
   '@tags': ['provider-onesignal', 'fixed-seed-mutation'],
 
   'プロフィールのプッシュ通知設定を変更できる': (browser) => {
-    const mail = requireEnv('E2E_USER_MAIL');
-    const password = requireEnv('E2E_USER_PASSWORD');
+    const [mail, password] = ['E2E_USER_MAIL', 'E2E_USER_PASSWORD'].map(key => requireEnv(key));
 
     loginByForm(browser, { mail, password });
     waitForUserRole(browser, 'Author');

@@ -1,6 +1,7 @@
 const AppError = require('../../utils/appError');
 const { isOneSignalEnabled } = require('../../config/featureFlags');
 const User = require('../../models/User');
+const { buildDeliveryId } = require('../../integrations/onesignal/identity');
 const { findActiveUser } = require('../_shared/activeResource');
 const { removeFileBestEffort } = require('../upload/fileCleanup');
 
@@ -32,22 +33,54 @@ const PUSH_SETTING_FIELDS = [
   'replied_post_push_enabled',
 ];
 
+const pushDisabledError = () => new AppError({
+  code: 'EXTERNAL_FEATURE_DISABLED',
+  details: { feature: 'oneSignalPush' },
+});
+
+const deliveryAccount = (userId) => findActiveUser(userId, {
+  select: 'push_enabled push_delivery_version',
+  error: { code: 'INVALID_PERMISSION' },
+});
+
+const enablePush = async (userId, confirmedId) => {
+  if (!isOneSignalEnabled()) throw pushDisabledError();
+
+  const user = await deliveryAccount(userId);
+  if (!confirmedId || confirmedId !== buildDeliveryId(user)) throw new AppError({ code: 'INVALID_PARAMS' });
+  if (user.push_enabled === true) return { push_enabled: true };
+
+  // A concurrent enable may have activated this generation. Never resurrect an older one.
+  const result = await User.updateOne(
+    { _id: userId, delete_flg: false, push_enabled: { $ne: true }, push_delivery_version: user.push_delivery_version ?? null },
+    { $set: { push_enabled: true, updated_at: Date.now() }, $inc: { push_delivery_version: 1 } },
+    { runValidators: true }
+  );
+  if (!result.matchedCount) {
+    const current = await deliveryAccount(userId);
+    if (!current.push_enabled || confirmedId !== buildDeliveryId(current)) {
+      throw new AppError({ code: 'INVALID_PARAMS' });
+    }
+  }
+  return { push_enabled: true };
+};
+
 const resolvePushSettings = (body, foundUser) => {
   if (isOneSignalEnabled()) {
-    return Object.fromEntries(PUSH_SETTING_FIELDS.map((field) => [field, body[field]]));
+    // 他の端末からの変更を上書きしないよう、送信された設定だけを更新する。
+    return Object.fromEntries(
+      PUSH_SETTING_FIELDS.filter((field) => Object.hasOwn(body, field))
+        // Only the verified opt-in endpoint may resume delivery. A legacy client can still stop it.
+        .filter(field => field !== 'push_enabled' || body[field] === false)
+        .map((field) => [field, body[field]])
+    );
   }
 
   const enablesNewSetting = PUSH_SETTING_FIELDS.some(
     (field) => body[field] === true && foundUser[field] !== true
   );
-  if (enablesNewSetting) {
-    throw new AppError({
-      code: 'EXTERNAL_FEATURE_DISABLED',
-      details: { feature: 'oneSignalPush' },
-    });
-  }
-
-  return Object.fromEntries(PUSH_SETTING_FIELDS.map((field) => [field, foundUser[field]]));
+  if (enablesNewSetting) throw pushDisabledError();
+  return {};
 };
 
 const updateUser = async (body, userId) => {
@@ -85,5 +118,6 @@ const updateUser = async (body, userId) => {
 
 module.exports = {
   getUserDetail,
+  enablePush,
   updateUser,
 };
