@@ -19,7 +19,7 @@ jest.mock('../../../../models/Chat', () => ({
   findById: jest.fn(),
   updateOne: jest.fn(),
 }));
-jest.mock('../../../../models/User.js', () => ({ findOne: jest.fn() }));
+jest.mock('../../../../models/User', () => require('../../_helpers/notificationRecipients')());
 jest.mock('../../../../models/PushFilter.js', () => ({ find: jest.fn() }));
 jest.mock('../../../../models/RoomTag', () => ({ find: jest.fn(), countDocuments: jest.fn() }));
 

@@ -68,3 +68,52 @@ test('all scope keeps history and push outside filters; matching push does not s
   expect((await Notification.findById(matchingRow._id)).push_state).toBe('none');
   expect(await Notification.countDocuments({_id:{$in:[allRow._id,matchingRow._id]}})).toBe(2);
 });
+
+describe('current profile at collection and dispatch', () => {
+  const User = require('../../../models/User');
+  const Subscription = require('../../../models/ActivitySubscription');
+  const save = (value) => Preference.create({
+    recipient_key: `user:${owner._id}`, room_id: room._id, version: 1,
+    value, created_at: new Date(), updated_at: new Date(),
+  });
+
+  test('a room saved before enabling push follows the profile without rewriting the room', async () => {
+    await save(defaults({ now: new Date(0), legacyUser: { push_enabled: false } }));
+    await User.updateOne({ _id: owner._id }, { $unset: { reply_push_enabled: 1, replied_post_push_enabled: 1 } });
+    const row = await add();
+    expect(row.push_state).toBe('pending');
+    const send = jest.fn().mockResolvedValue({ accepted: true });
+    await deliverOnce({ send });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect((await Notification.findById(row._id)).push_state).toBe('sent');
+    expect((await Preference.findOne({ room_id: room._id })).value.ownUpdates.push).toBe(false);
+  });
+
+  test('a profile opt-out suppresses pending and future replies without dropping history', async () => {
+    await save(defaults({ now: new Date(0), legacyUser: owner }));
+    const row = await add();
+    expect(row.push_state).toBe('pending');
+    await User.updateOne({ _id: owner._id }, { $set: { reply_push_enabled: false } });
+    const send = jest.fn();
+    await deliverOnce({ send });
+    expect(send).not.toHaveBeenCalled();
+    expect((await Notification.findById(row._id)).push_state).toBe('suppressed');
+    await add();
+    expect(await Notification.countDocuments({ recipient_key: row.recipient_key, push_state: 'none' })).toBe(1);
+  });
+
+  test('a bell subscription remains a distinct reason when profile replies are disabled', async () => {
+    const value = defaults({ now: new Date(0), legacyUser: owner });
+    value.subscribedThreads.push = true;
+    await save(value);
+    await Subscription.create({
+      recipient_key: `user:${owner._id}`, room_id: room._id, root_post_id: post._id, created_at: new Date(0),
+    });
+    await User.updateOne({ _id: owner._id }, { $set: { reply_push_enabled: false } });
+    const row = await add();
+    expect(row.reasons).toContain('subscribedThreads');
+    const send = jest.fn().mockResolvedValue({ accepted: true });
+    await deliverOnce({ send });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});

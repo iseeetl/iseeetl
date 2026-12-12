@@ -15,6 +15,7 @@ const getAuthApi = async () => {
 const getOneSignalHelpers = () => import('@/utils/onesignalHelpers');
 
 const guestSocketAuthRequests = new Map();
+let pushRequest = 0;
 
 const normalizeGuestSocketAuthError = (error) => {
   const response = error?.response;
@@ -161,6 +162,9 @@ export const authDomain = {
       if (Object.prototype.hasOwnProperty.call(data, 'name')) state.user.name = data.name;
       if (Object.prototype.hasOwnProperty.call(data, 'imageName')) state.user.imageName = data.imageName;
     },
+    setPushEnabled(state, enabled) {
+      state.user.pushEnabled = enabled;
+    },
     setProfile(state, data) {
       Object.assign(state.user, {
         name: data.name,
@@ -192,22 +196,29 @@ export const authDomain = {
     doUpdateProfile: ({ commit }, data) => commit('setProfile', data),
     doUpdateGuestUser: ({ commit }, data) => commit('setGuestUser', data),
     doSetLang: ({ commit }, data) => commit('setLang', data),
-    async doEnsureOneSignalIdentity(context) {
+    async doEnsureOneSignalIdentity(context, { enable = false } = {}) {
       const { getters } = context;
       if (!getters.userIsLogin || !getters.oneSignalPushAvailable) return null;
-      const actionSnapshot = captureAuthSnapshot(context);
-
-      const authApi = await getAuthApi();
-      if (!isAuthSnapshotCurrent(actionSnapshot)) return null;
-      const res = await authApi.fetchPushIdentity();
-      if (!isAuthSnapshotCurrent(actionSnapshot)) return null;
-      const externalId = res?.data?.onesignal_external_id;
-      if (!externalId) return null;
-
-      const oneSignalHelpers = await getOneSignalHelpers();
-      if (!isAuthSnapshotCurrent(actionSnapshot)) return null;
-      oneSignalHelpers.maybeLoginOneSignal(externalId);
-      return externalId;
+      const snapshot = captureAuthSnapshot(context);
+      const request = ++pushRequest;
+      const isCurrent = () => request === pushRequest && isAuthSnapshotCurrent(snapshot);
+      const [api, helpers] = await Promise.all([getAuthApi(), getOneSignalHelpers()]);
+      if (!isCurrent()) return null;
+      const { data } = await api.fetchPushIdentity();
+      if (!isCurrent() || !data?.onesignal_external_id) return null;
+      // An old API can restore existing subscriptions, but must not enable a new one.
+      if (enable && !data.onesignal_delivery_id) return null;
+      if (typeof data.push_enabled === 'boolean' && data.push_enabled !== context.state?.user?.pushEnabled) {
+        context.commit('setPushEnabled', data.push_enabled);
+      }
+      const login = helpers.maybeLoginOneSignal(data.onesignal_external_id, {
+        userId: snapshot.subjectId,
+        deliveryId: data.onesignal_delivery_id,
+        enable,
+        isCurrent,
+      });
+      // Never delay initial rendering for the push provider.
+      return enable ? login : data.onesignal_external_id;
     },
     async doRefreshGuestToken(context, options = {}) {
       const { commit, getters } = context;
@@ -271,9 +282,11 @@ export const authDomain = {
 
       let oneSignalLogoutStarted = false;
       try {
-        if (typeof window.OneSignal?.logout === 'function') {
+        const helpers = await getOneSignalHelpers();
+        if (isCurrent()) {
+          ++pushRequest;
           oneSignalLogoutStarted = true;
-          await window.OneSignal.logout();
+          await helpers.logoutOneSignal(isCurrent);
         }
       } catch (error) {
         void error;

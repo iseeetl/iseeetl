@@ -72,6 +72,8 @@ const FloorSchema = new mongoose.Schema({
     default: null,
     trim: true,
   },
+  // Only participating floors invite mobile visitors to try the setup guide.
+  device_setup_hint: Boolean,
   floor_display_hidden: {
     type: Boolean,
     default: false,

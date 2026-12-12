@@ -145,6 +145,16 @@ describe('アプリメニュー（AppMenu）', () => {
     }
   });
 
+  it.each([true, false])('ログイン状態 %s でも端末設定を再開できる', async (isLogin) => {
+    const wrapper = createWrapper({
+      props: { menuVisible: true },
+      storeOverrides: { state: { user: { isLogin } } },
+    });
+    await wrapper.get('[data-testid="app-menu-setup"]').trigger('click');
+    expect(wrapper.emitted('update:menuVisible')).toEqual([[false]]);
+    expect(wrapper.emitted('open-device-setup')).toHaveLength(1);
+  });
+
   it('openMenuはmenuVisibleをtrueで更新する', () => {
     const wrapper = createWrapper();
 

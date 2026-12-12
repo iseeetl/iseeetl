@@ -42,6 +42,9 @@ fs.writeFileSync(
 );
 fs.writeFileSync(path.join(distWithIndex, 'asset.js'), 'window.factoryAsset = true;');
 
+const shortcutManifest = { id: '/', scope: '/', name: 'Test App', display: 'standalone', icons: [] };
+fs.writeFileSync(path.join(distWithIndex, 'shortcut-manifest.json'), JSON.stringify(shortcutManifest));
+
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'factory-test-jwt-secret';
 process.env.JWT_DEV_SECRET = 'factory-test-dev-jwt-secret';
@@ -220,6 +223,35 @@ describe('HTTPアプリの構成と結合動作', () => {
       expect(response.text).toBe(expectedBody);
       expect(response.headers['x-content-type-options']).toBe('nosniff');
       expect(response.headers['content-security-policy']).toBe(MEDIA_CONTENT_SECURITY_POLICY);
+    });
+
+    test.each(['/', '%2F'])('フロアのmanifestだけに起動先を追加する（区切り %s）', async (slash) => {
+      const { app } = buildApp();
+      const path = `${slash}floor${slash}${protectedFixtureFloorId}`;
+      const response = await request(app).get(`/shortcut-manifest.json?target=${path}`);
+
+      expect(response.status).toBe(200);
+      expect(response.type).toBe('application/manifest+json');
+      expect(response.headers['cache-control']).toContain('no-store');
+      expect(response.body).toEqual({ ...shortcutManifest, start_url: `/floor/${protectedFixtureFloorId}` });
+    });
+
+    test.each([
+      '',
+      '?target=/floor/bad-id',
+      `?target=/floor/${protectedFixtureFloorId}/room/${protectedFixtureRoomId}`,
+      `?target=/floor/${protectedFixtureFloorId}%3Finvite%3Dtest`,
+      `?target=/floor/${protectedFixtureFloorId}%23hash`,
+      `?target=/floor/${protectedFixtureFloorId}&invite=test`,
+      `?target=/floor/${protectedFixtureFloorId}&target=/other`,
+      `?target=https://example.invalid/floor/${protectedFixtureFloorId}`,
+      `?target=/floor/${protectedFixtureFloorId}%2F..%2Fother`,
+    ])('フロア単独の指定以外は静的manifestを返す（%s）', async (query) => {
+      const { app } = buildApp();
+      const response = await request(app).get(`/shortcut-manifest.json${query}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(shortcutManifest);
     });
 
     test('SPAのファイルにはメディア専用のセキュリティヘッダを付けない', async () => {

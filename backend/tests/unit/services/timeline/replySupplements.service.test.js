@@ -18,7 +18,7 @@ jest.mock('../../../../models/Chat', () => ({
   findOneAndUpdate: jest.fn(),
 }));
 
-jest.mock('../../../../models/User.js', () => ({ findOne: jest.fn() }));
+jest.mock('../../../../models/User', () => require('../../_helpers/notificationRecipients')());
 jest.mock('../../../../models/PushFilter.js', () => ({ find: jest.fn() }));
 
 jest.mock('../../../../services/room/roomAccess.service', () => ({

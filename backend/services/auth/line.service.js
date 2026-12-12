@@ -5,7 +5,7 @@ const AppError = require('../../utils/appError');
 const { provisionLineUser } = require('./lineProvisioning.service');
 const AuthIdentity = require('../../models/AuthIdentity');
 const { findActiveUser } = require('../_shared/activeResource');
-const { buildOneSignalExternalId } = require('../../integrations/onesignal/identity');
+const { buildOneSignalExternalId, buildDeliveryId } = require('../../integrations/onesignal/identity');
 const { isOneSignalEnabled } = require('../../config/featureFlags');
 const { signUserToken } = require('../_shared/userSession');
 
@@ -62,14 +62,20 @@ exports.buildLoginPayload = async (user) => {
   };
 };
 
-exports.getPushIdentity = (userId) => {
+exports.getPushIdentity = async (userId) => {
   if (!isOneSignalEnabled()) {
     throw new AppError({
       code: 'EXTERNAL_FEATURE_DISABLED',
       details: { feature: 'oneSignalPush' },
     });
   }
+  const user = await findActiveUser(userId, {
+    select: 'push_enabled push_delivery_version',
+    error: { code: 'INVALID_PERMISSION' },
+  });
   return {
     onesignal_external_id: buildOneSignalExternalId(userId),
+    onesignal_delivery_id: buildDeliveryId(user),
+    push_enabled: user.push_enabled === true,
   };
 };

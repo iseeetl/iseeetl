@@ -1,3 +1,4 @@
+jest.mock('../../../../../models/User', () => require('../../../_helpers/notificationRecipients')());
 jest.mock('../../../../../models/PushFilter', () => ({ find: jest.fn() }));
 jest.mock('../../../../../services/timeline/shared/matchConditions', () => jest.fn());
 jest.mock('../../../../../integrations/onesignal/notification.client', () => ({ dispatchNotification: jest.fn() }));

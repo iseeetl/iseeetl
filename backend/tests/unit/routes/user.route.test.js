@@ -72,6 +72,7 @@ const setupWithMocks = () => {
 
   jest.doMock(controllerPath, () => ({
     getUserDetail: jest.fn((req, res) => res.status(200).json({ ok: true, action: 'getUserDetail' })),
+    enablePush: jest.fn((req, res) => res.json({ push_enabled: true })),
     updateUser: jest.fn((req, res) => res.status(200).json({ ok: true, action: 'updateUser' })),
     changePassword: jest.fn((req, res) => res.status(200).json({ ok: true, action: 'changePassword' })),
     getUserListPaginate: jest.fn((req, res) =>
@@ -128,6 +129,17 @@ describe('userのルーティング', () => {
 
     expect(ensureJwt).toHaveBeenCalled();
     expect(ctrl.getUserDetail).toHaveBeenCalled();
+  });
+
+  test('POST /push/enable はJWTと配信用IDを検証する', async () => {
+    const res = await request(app).post('/user/push/enable').send({});
+
+    expect(res.status).toBe(200);
+    expect(ensureJwt).toHaveBeenCalled();
+    expect(settingValidate.validateAllowedBodyFields).toHaveBeenCalledWith(['onesignal_delivery_id']);
+    expect(sharedMiddleware.finalize).toHaveBeenCalled();
+    expect(ctrl.enablePush).toHaveBeenCalled();
+    expect(ctrl.updateUser).not.toHaveBeenCalled();
   });
 
   test('POST /update は JWTを必須とし、ユーザ設定の各項目を検証する', async () => {

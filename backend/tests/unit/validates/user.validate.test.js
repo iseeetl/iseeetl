@@ -1,3 +1,4 @@
+const syntheticMail = require('../../_helpers/syntheticMail');
 const { buildReq, runValidators } = require('./_helpers');
 const ROLES = require('../../../constants/roles');
 const {
@@ -8,9 +9,27 @@ const {
   validateOptionalDeleteFlg,
   validateOptionalQueryDeleteFlg,
   validatePassword,
+  validatePushEnabled,
+  validateReplyPushEnabled,
+  validateRepliedPostPushEnabled,
 } = require('../../../validates/user.validate');
 
 describe('ユーザの入力検証', () => {
+  test.each([
+    ['push_enabled', validatePushEnabled],
+    ['reply_push_enabled', validateReplyPushEnabled],
+    ['replied_post_push_enabled', validateRepliedPostPushEnabled],
+  ])('%s は省略と真偽値を許可し、不正値は拒否する', async (field, validate) => {
+    for (const body of [{}, { [field]: true }, { [field]: false }]) {
+      const result = await runValidators(validate(field), buildReq({ body }));
+      expect(result.isEmpty()).toBe(true);
+    }
+    for (const value of [null, 'invalid']) {
+      const result = await runValidators(validate(field), buildReq({ body: { [field]: value } }));
+      expect(result.isEmpty()).toBe(false);
+    }
+  });
+
   test('定義済みのユーザ権限を受け付ける', async () => {
     const req = buildReq({ body: { role: ROLES.ADMINISTRATOR } });
     const result = await runValidators(validateUserRole('role'), req);
@@ -24,17 +43,17 @@ describe('ユーザの入力検証', () => {
   });
 
   test('有効なメールアドレスを受け付ける', async () => {
-    const req = buildReq({ body: { mail: 'test@example.com' } });
+    const req = buildReq({ body: { mail: syntheticMail('test') } });
     const result = await runValidators(validateMail('mail'), req);
     expect(result.isEmpty()).toBe(true);
   });
 
   test('メールアドレスの前後の空白を除去し、小文字へ統一する', async () => {
-    const req = buildReq({ body: { mail: ' Test@Example.COM ' } });
+    const req = buildReq({ body: { mail: ` ${syntheticMail('Test').toUpperCase()} ` } });
     const result = await runValidators(validateMail('mail'), req);
 
     expect(result.isEmpty()).toBe(true);
-    expect(req.body.mail).toBe('test@example.com');
+    expect(req.body.mail).toBe(syntheticMail('test'));
   });
 
   test('任意メールは項目自体を必須とし、値はnullを受け付ける', async () => {
@@ -49,10 +68,10 @@ describe('ユーザの入力検証', () => {
   });
 
   test('任意メールは有効な文字列を正規化し、不正な文字列を拒否する', async () => {
-    const validReq = buildReq({ body: { mail: ' Test@Example.COM ' } });
+    const validReq = buildReq({ body: { mail: ` ${syntheticMail('Test').toUpperCase()} ` } });
     const validResult = await runValidators(validateNullableMail('mail'), validReq);
     expect(validResult.isEmpty()).toBe(true);
-    expect(validReq.body.mail).toBe('test@example.com');
+    expect(validReq.body.mail).toBe(syntheticMail('test'));
 
     const invalidReq = buildReq({ body: { mail: '' } });
     const invalidResult = await runValidators(validateNullableMail('mail'), invalidReq);

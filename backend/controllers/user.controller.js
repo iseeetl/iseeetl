@@ -9,6 +9,15 @@ exports.getUserDetail = async (req, res, next) => {
   }
 };
 
+exports.enablePush = async (req, res, next) => {
+  try {
+    const result = await userService.enablePush(req.jwtPayload.user_id, req.body?.onesignal_delivery_id);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.updateUser = async (req, res, next) => {
   try {
     const user = await userService.updateUser(req.body, req.jwtPayload.user_id);

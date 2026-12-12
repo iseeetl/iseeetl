@@ -9,7 +9,7 @@ const PushFilter = require('../../models/PushFilter');
 const Window = require('../../models/ActivityPushWindow');
 const { isOneSignalEnabled, getOneSignalConfig } = require('../../config/featureFlags');
 const { getApplicationConfig } = require('../../config/application');
-const { buildOneSignalExternalId } = require('../../integrations/onesignal/identity');
+const { buildDeliveryId } = require('../../integrations/onesignal/identity');
 const { filterAuthorizedRoomUserIds } = require('../room/roomAccess.service');
 const matchConditions = require('../timeline/shared/matchConditions');
 const { normalize, eventVisible, channelEnabled, scopeAllows, PUBLIC_CATEGORIES } = require('./preferences');
@@ -48,13 +48,12 @@ async function eligible(notification, event, user) {
       const filters = await PushFilter.find({ room: event.room_id, user: user._id }).lean();
       const actor = event.actor_key.startsWith('user:') ? await User.findById(event.actor_key.slice(5)).select('username').lean() : null;
       if (filters.some(filter => matchConditions({ content: target.content || '', room_tags: (target.room_tags || []).map(id), username: actor?.username || target.guest_name || '', animation: target.animation }, filter.conditions))) return true;
-    } else if (reason === 'legacyOwnSupplement' || reason === 'legacyReplyParticipants') {
-      if (ownPushAllowed(event, notification.recipient_key, prefs, chat)) return true;
+    } else if (reason === 'ownUpdates' || reason === 'legacyOwnSupplement' || reason === 'legacyReplyParticipants') {
+      if (ownPushAllowed(event, notification.recipient_key, prefs, chat, user)) return true;
     } else if (PUBLIC_CATEGORIES.includes(reason)) {
       if (!prefs.updateTypes[event.type] || !scopeAllows(prefs, reason, 'push', event, await contextMatches(event, prefs.context))) continue;
       if (reason !== 'subscribedThreads' || await Subscription.exists({ recipient_key: notification.recipient_key, root_post_id: event.root_post_id, created_at: { $lte: event.occurred_at } })) return true;
     } else if (channelEnabled(prefs[reason], 'push', event)) {
-      if (reason === 'ownUpdates' && !ownPushAllowed(event, notification.recipient_key, prefs, chat)) continue;
       if (reason !== 'subscribedThreads' || await Subscription.exists({ recipient_key: notification.recipient_key, root_post_id: event.root_post_id, created_at: { $lte: event.occurred_at } })) return true;
     }
   }
@@ -72,9 +71,9 @@ async function deliverOnce({ send = sendConfirmed, now = new Date(), limit = 20 
     if (!claimed) continue;
     let user, event, allowed;
     try {
-      user = row.recipient_key.startsWith('user:') ? await User.findById(row.recipient_key.slice(5)).lean() : null;
+      user = row.recipient_key.startsWith('user:') ? await User.findById(row.recipient_key.slice(5)).select('+push_delivery_version').lean() : null;
       event = await Event.findById(row.event_id).lean();
-      allowed = await eligible(row, event, user);
+      allowed = await eligible(claimed, event, user);
     } catch {
       // A failed database check is not a denied permission: retain the lease for retry.
       if (claimed.push_attempts >= 3) await Notification.updateOne({ _id: row._id }, { $set: { push_state: 'failed' } });
@@ -92,7 +91,7 @@ async function deliverOnce({ send = sendConfirmed, now = new Date(), limit = 20 
     const config = getOneSignalConfig();
     const url = `${getApplicationConfig().appUrl}/floor/${event.floor_id}/room/${event.room_id}?activity=${event._id}`;
     try {
-      await send({ app_id: config.appId, include_external_user_ids: [buildOneSignalExternalId(user._id)], channel_for_external_user_ids: 'push',
+      await send({ app_id: config.appId, include_external_user_ids: [buildDeliveryId(user)], channel_for_external_user_ids: 'push',
         headings: { ja: 'ISeeeTLの更新', en: 'ISeeeTL update' }, contents: { ja: '関連する投稿が更新されました。アクティビティで確認できます。', en: 'A post you follow has an update. Open Activity to view it.' },
         url, idempotency_key: claimed.push_key });
       await Notification.updateOne({ _id: row._id }, { $set: { push_state: 'sent' } });

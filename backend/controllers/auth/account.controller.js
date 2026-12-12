@@ -47,7 +47,8 @@ exports.googleLogin = async (req, res, next) => {
 
 exports.getPushIdentity = async (req, res, next) => {
   try {
-    const result = authService.getPushIdentity(req.jwtPayload.user_id);
+    const result = await authService.getPushIdentity(req.jwtPayload.user_id);
+    res.set?.('Cache-Control', 'private, no-store');
     res.status(200).json(result);
   } catch (err) {
     next(err);

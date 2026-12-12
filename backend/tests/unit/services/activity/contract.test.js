@@ -50,3 +50,45 @@ test('matching push uses filters while all history remains, including a bell con
   const p=require('../../../../services/activity/preferences').parsePatch({scopes:{roomActivity:{notify:'off',timeline:'off',push:'off'},relatedActivity:{notify:'off',timeline:'off',push:'off'},subscribedThreads:{notify:'all',timeline:'matching',push:'matching'}}},prefs(),{now:before});
   for(const match of [true,false]){const plan=planNotification({...input(),preferences:p,roomConfigured:true,contextMatched:match,subscribed:true});expect(plan.reasons).toEqual(['subscribedThreads']);expect(plan.pushEligible).toBe(match);}
 });
+
+describe('profile reply choices and room-specific reasons', () => {
+  const ownerOnly = { push_enabled: true, reply_push_enabled: true, replied_post_push_enabled: false };
+  const participantOnly = { push_enabled: true, reply_push_enabled: false, replied_post_push_enabled: true };
+  test.each([
+    [ownerOnly, true, false],
+    [participantOnly, false, true],
+  ])('the live profile supersedes a saved snapshot %j', (profile, root, participant) => {
+    const p = defaults({ legacyUser: { push_enabled: false }, now: before });
+    expect(ownPushAllowed(event, 'user:root', p, chat, profile)).toBe(root);
+    expect(ownPushAllowed(event, 'user:one', p, chat, profile)).toBe(participant);
+    expect(p.ownUpdates.push).toBe(false);
+    expect(ownPushAllowed({ ...event, type: 'supplement' }, 'user:root', p, chat, profile)).toBe(false);
+  });
+
+  test('profile choices do not override explicit room limits or widen other notification types', () => {
+    const p = prefs();
+    expect(ownPushAllowed(event, 'user:root', p, chat, participantOnly)).toBe(false);
+    expect(ownPushAllowed({ ...event, type: 'supplement' }, 'user:root', p, chat, participantOnly)).toBe(true);
+    p.ownUpdates.push = false;
+    expect(ownPushAllowed(event, 'user:root', p, chat, ownerOnly)).toBe(false);
+    const inherited = defaults({ now: before });
+    inherited.ownUpdates.pushSince = new Date(now.getTime() + 1000);
+    expect(ownPushAllowed(event, 'user:root', inherited, chat, ownerOnly)).toBe(false);
+    inherited.ownUpdates.pushSince = before;
+    inherited.ownUpdates.notify = false;
+    expect(ownPushAllowed(event, 'user:root', inherited, chat, ownerOnly)).toBe(false);
+  });
+
+  test('room scope selections and saved filters remain independent of the profile reason', () => {
+    const p = prefs();
+    const source = { ...input(), preferences: p, profile: ownerOnly, roomConfigured: true, contextMatched: true };
+    expect(planNotification(source)).toMatchObject({ pushEligible: false });
+    expect(planNotification({ ...source, filterMatched: true })).toMatchObject({ pushEligible: true });
+    p.roomActivity.push = true;
+    expect(planNotification(source)).toMatchObject({ pushEligible: true });
+    p.preserveOwnNotifications = false;
+    p.roomActivity.push = false;
+    expect(planNotification({ ...source, profile: participantOnly }))
+      .toMatchObject({ reasons: ['roomActivity'], pushEligible: false });
+  });
+});

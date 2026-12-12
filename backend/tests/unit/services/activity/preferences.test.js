@@ -72,3 +72,12 @@ test('widening scope begins at save time and does not backfill old push',()=>{
   const scopes=allScopes(),p=parsePatch({scopes},defaults({now:before}),{now:before});scopes.roomActivity.push='all';
   const next=parsePatch({scopes},p,{now});expect(next.roomActivity.pushSince).toEqual(now);expect(channelEnabled(next.roomActivity,'push',{occurred_at:before})).toBe(false);
 });
+
+test('older users inherit both reply defaults only when account push is enabled', () => {
+  expect(defaults({ legacyUser: { push_enabled: true } }).legacyPush)
+    .toMatchObject({ ownReply: true, participantReply: true });
+  expect(defaults({ legacyUser: { push_enabled: true, reply_push_enabled: false } }).legacyPush)
+    .toMatchObject({ ownReply: false, participantReply: true });
+  expect(defaults({ legacyUser: {} }).legacyPush)
+    .toMatchObject({ ownReply: false, participantReply: false });
+});

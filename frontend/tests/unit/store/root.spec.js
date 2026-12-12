@@ -109,6 +109,15 @@ describe('ストアのユーザ情報と設定管理', () => {
     ]);
   });
 
+  it('setPushEnabled は通知の有効化だけを反映し、プロフィールと返信設定を維持する', () => {
+    const state = createState();
+    state.user.name = 'Current';
+    state.user.replyPushEnabled = false;
+    const original = { ...state.user };
+    root.mutations.setPushEnabled(state, true);
+    expect(state.user).to.deep.equal({ ...original, pushEnabled: true });
+  });
+
   it('setProfile はプロフィール情報を更新する', () => {
     const state = createState();
     root.mutations.setProfile(state, {
@@ -707,6 +716,51 @@ describe('ストアのユーザ情報と設定管理', () => {
       window.OneSignalDeferred = originalOneSignalDeferred;
       window.__iseeetlOneSignalInitPromise = originalOneSignalInitPromise;
     }
+  });
+
+  it('明示的な開始は配信用IDのSDKログイン完了を待ち、旧APIでは開始しない', async () => {
+    const fetchIdentity = vi.spyOn(authApi, 'fetchPushIdentity');
+    const login = vi.fn();
+    const sdk = { User: { externalId: 'old', PushSubscription: { optedIn: true } }, login };
+    vi.stubGlobal('OneSignalDeferred', { push: callback => callback(sdk) });
+    vi.stubGlobal('__iseeetlOneSignalInitPromise', Promise.resolve());
+    const context = {
+      state: { user: { isLogin: true, id: 'user', pushEnabled: false } },
+      getters: { userIsLogin: true, oneSignalPushAvailable: true },
+      commit: vi.fn(),
+    };
+    try {
+      fetchIdentity.mockResolvedValueOnce({ data: { onesignal_external_id: 'old' } });
+      expect(await root.actions.doEnsureOneSignalIdentity(context, { enable: true })).toBeNull();
+      expect(login).not.toHaveBeenCalled();
+      fetchIdentity.mockResolvedValueOnce({
+        data: { onesignal_external_id: 'old', onesignal_delivery_id: 'new', push_enabled: true },
+      });
+      let complete;
+      login.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+      const request = root.actions.doEnsureOneSignalIdentity(context, { enable: true });
+      await vi.waitFor(() => expect(login).toHaveBeenCalledExactlyOnceWith('new'));
+      expect(context.commit).toHaveBeenCalledWith('setPushEnabled', true);
+      complete();
+      expect(await request).toBe('new');
+    } finally {
+      fetchIdentity.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('配信先の取得中に利用者を切り替えた場合は古い応答を破棄する', async () => {
+    const state = createState();
+    Object.assign(state.user, { isLogin: true, id: 'first' });
+    const context = { state, getters: { userIsLogin: true, oneSignalPushAvailable: true }, commit: vi.fn() };
+    const fetchIdentity = vi.spyOn(authApi, 'fetchPushIdentity').mockImplementation(async () => {
+      state.user.id = 'second';
+      return { data: { onesignal_external_id: 'first', onesignal_delivery_id: 'destination', push_enabled: true } };
+    });
+    try {
+      expect(await root.actions.doEnsureOneSignalIdentity(context, { enable: true })).toBeNull();
+      expect(context.commit).not.toHaveBeenCalled();
+    } finally { fetchIdentity.mockRestore(); }
   });
 
   it('doEnsureOneSignalIdentity は未ログインなら通知ID APIを呼ばない', async () => {

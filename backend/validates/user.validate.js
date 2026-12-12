@@ -20,15 +20,15 @@ const validateEyeFriendlyMode = (fieldName) => {
 };
 
 const validatePushEnabled = (fieldName) => {
-  return body(fieldName).exists().isBoolean();
+  return body(fieldName).optional().isBoolean();
 };
 
 const validateReplyPushEnabled = (fieldName) => {
-  return body(fieldName).exists().isBoolean();
+  return body(fieldName).optional().isBoolean();
 };
 
 const validateRepliedPostPushEnabled = (fieldName) => {
-  return body(fieldName).exists().isBoolean();
+  return body(fieldName).optional().isBoolean();
 };
 
 const validateUserSearch = (fieldName) => {

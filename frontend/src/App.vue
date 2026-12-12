@@ -1,7 +1,7 @@
 <template>
   <div id="app_container" :inert="$store.getters.inertAppContainer || null">
     <header v-if="!isArMode" role="banner">
-      <AppMenu v-model:menuVisible="menuVisible" @open-profile="showProfileDialog" />
+      <AppMenu v-model:menuVisible="menuVisible" @open-profile="showProfileDialog" @open-device-setup="showDeviceSetup" />
 
       <div class="header-item" :aria-hidden="menuVisible ? 'true' : null" :inert="menuVisible || null">
         <a href="/" id="app_title" :aria-label="$t('アイシータイムライン')" @click="handleAppTitleClick">
@@ -68,6 +68,7 @@
 
     <ProfileDialog
       :dialog-visible="profileDialogVisible"
+      @open-device-setup="showDeviceSetup"
       @success="successProfile"
       @close="closeProfileDialog"
       @change-password="changePassword"
@@ -77,6 +78,14 @@
       :dialog-visible="guestProfileDialogVisible"
       @success="successGuestProfile"
       @close="closeGuestProfileDialog"
+    />
+
+    <DeviceSetupDialog
+      v-if="deviceSetupVisible"
+      :first-launch="firstAppSetup"
+      @close="deviceSetupVisible = false"
+      @login="loginForDeviceSetup"
+      @profile="showSetupProfile"
     />
 
     <HelpDialog :dialog-visible="helpDialogVisible" @close="closeHelpDialog" />
@@ -107,6 +116,9 @@ import { updateDocumentTitle } from '@/router.js';
 import { logoutToFloor } from '@/features/profile/logoutToFloor';
 import AppMenu from '@/components/app/AppMenu.vue';
 import GuestProfileDialog from '@/components/app/GuestProfileDialog.vue';
+import DeviceSetupDialog from '@/components/app/DeviceSetupDialog.vue';
+import { offerFirstAppSetup, rememberSetupLogin, consumeSetupLogin } from '@/utils/firstAppLaunch';
+import { withRoomContextQuery } from '@/utils/routeRoomContext';
 import HelpDialog from '@/components/help/HelpDialog.vue';
 import ProfileDialog from '@/components/profile/ProfileDialog.vue';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
@@ -122,6 +134,7 @@ import {
 export default {
   components: {
     AppMenu,
+    DeviceSetupDialog,
     GuestProfileDialog,
     HelpDialog,
     ProfileDialog,
@@ -138,6 +151,7 @@ export default {
   },
   provide() {
     return {
+      openDeviceSetup: this.showDeviceSetup,
       passwordChangeNavigation: {
         getReturnTo: () => this.passwordChangeOrigin || { name: 'Floor' },
         reopenProfile: this.reopenProfileAfterNavigation,
@@ -146,6 +160,9 @@ export default {
   },
   data() {
     return {
+      deviceSetupVisible: false,
+      firstAppSetup: false,
+      resumeDeviceSetup: consumeSetupLogin(this.$route),
       menuVisible: false,
       accountMenuOpen: false,
       logoutPending: false,
@@ -193,8 +210,10 @@ export default {
     window.addEventListener('pageshow', this.handlePageShow);
     document.addEventListener('keydown', this.handleGlobalHelpShortcut);
     document.addEventListener('pointerdown', this.onAccountPointerDown, true);
+    void this.offerSetupOnLaunch();
   },
   beforeUnmount() {
+    this._launchCancelled = true;
     this.endProfileAnalytics(false);
     document.removeEventListener('keydown', this.handleGlobalHelpShortcut);
     document.removeEventListener('pointerdown', this.onAccountPointerDown, true);
@@ -206,6 +225,8 @@ export default {
   watch: {
     userIsLogin(isLogin) {
       if (!isLogin) {
+        this.deviceSetupVisible = false;
+        this.resumeDeviceSetup = false;
         this.accountMenuOpen = false;
         this.passwordChangeOrigin = null;
         this.profileDialogVisible = false;
@@ -214,7 +235,14 @@ export default {
       }
     },
     '$route.fullPath'() {
+      this._launchCancelled = true;
       this.accountMenuOpen = false;
+      this.deviceSetupVisible = false;
+      if (this.resumeDeviceSetup && this.$route.name !== 'Login') {
+        this.resumeDeviceSetup = false;
+        consumeSetupLogin(this.$route);
+        if (this.userIsLogin) this.$nextTick(this.showDeviceSetup);
+      }
       if (
         this.$route.name !== 'ChangePassword' &&
         !(this.$route.name === 'SendResetPasswordLink' && this.$route.query.from === 'ChangePassword')
@@ -343,6 +371,29 @@ export default {
       } finally {
         this.logoutPending = false;
       }
+    },
+    async offerSetupOnLaunch() {
+      if (!this.$store.getters.oneSignalPushAvailable) return;
+      if (!await offerFirstAppSetup(this.$route, this.$store.state.user)) return;
+      if (this._launchCancelled || this.$store.getters.inertAppContainer || this.shouldIgnoreHelpShortcut()) return;
+      this.showDeviceSetup(true);
+    },
+    showDeviceSetup(firstLaunch = false) {
+      this._launchCancelled = true;
+      this.firstAppSetup = firstLaunch === true;
+      this.deviceSetupVisible = true;
+    },
+    showSetupProfile() {
+      this.deviceSetupVisible = false;
+      this.helpDialogVisible = false;
+      if (!this.profileDialogVisible) this.$nextTick(this.showProfileDialog);
+    },
+    loginForDeviceSetup() {
+      this.deviceSetupVisible = false;
+      this.helpDialogVisible = false;
+      this.resumeDeviceSetup = true;
+      rememberSetupLogin(this.$route);
+      this.$router.push(withRoomContextQuery({ name: 'Login' }, this.$route, { source: 'params' }));
     },
     showProfileDialog() {
       if (this.userIsLogin) {
@@ -479,6 +530,7 @@ export default {
         this.accountMenuOpen ||
         this.profileDialogVisible ||
         this.guestProfileDialogVisible ||
+        this.deviceSetupVisible ||
         this.helpDialogVisible ||
         this.isEditableShortcutTarget(target) ||
         this.isDialogShortcutTarget(target)

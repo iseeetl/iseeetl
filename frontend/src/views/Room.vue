@@ -26,6 +26,7 @@
       </div>
 
       <div class="view-content">
+        <DeviceSetupHint v-if="floorDetails?.device_setup_hint === true" />
         <div class="view-action" v-if="canManageFloor">
           <UiButton
             v-if="canManageFloor"
@@ -485,6 +486,7 @@
 </template>
 
 <script>
+import DeviceSetupHint from '@/components/app/DeviceSetupHint.vue';
 import chatApi from '@/api/chat';
 import { rememberFloor } from '@/features/floor/recentFloors';
 import floorApi from '@/api/floor';
@@ -537,6 +539,7 @@ export default {
     },
   },
   components: {
+    DeviceSetupHint,
     BackButton,
     EditRoomDialog,
     DeleteRoomDialog,

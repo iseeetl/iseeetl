@@ -1,3 +1,5 @@
+const syntheticMail = require('../../_helpers/syntheticMail');
+const sample = require('node:crypto').randomBytes(6).toString('hex');
 jest.mock('fs', () => {
   const actualFs = jest.requireActual('fs');
   return {
@@ -37,7 +39,7 @@ const mockGetMailDeliveryConfig = jest.fn(() => ({
   port: 25,
   appName: 'TESTAPP',
   appUrl: 'http://localhost',
-  noReplyMail: 'noreply@example.com',
+  noReplyMail: syntheticMail('noreply'),
 }));
 const mockGetOneSignalConfig = jest.fn(() => ({
   externalIdSecret: 'test-onesignal-external-id-secret-32-bytes',
@@ -94,7 +96,7 @@ describe('userのサービス', () => {
       port: 25,
       appName: 'TESTAPP',
       appUrl: 'http://localhost',
-      noReplyMail: 'noreply@example.com',
+      noReplyMail: syntheticMail('noreply'),
     });
     mockAssertNoActiveAIAnalysisReferences.mockResolvedValue(undefined);
     process.env = { ...ORIGINAL_ENV, PROFILE_PATH, NODE_ENV: 'test' };
@@ -118,6 +120,37 @@ describe('userのサービス', () => {
             'username image_name lang eye_friendly_mode push_enabled reply_push_enabled replied_post_push_enabled',
         })
       );
+    });
+  });
+
+  describe('Push通知の有効化', () => {
+    const { buildDeliveryId } = require('../../../integrations/onesignal/identity');
+    const account = { _id: 'uid42', push_enabled: false };
+    test('本人が確認した配信先のみ有効化し、同時に他の端末が有効化した場合も成功する', async () => {
+      findActiveUser.mockResolvedValueOnce(account).mockResolvedValueOnce({ ...account, push_enabled: true, push_delivery_version: 1 });
+      User.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+      await expect(userService.enablePush('uid42', buildDeliveryId(account))).resolves.toEqual({ push_enabled: true });
+      expect(User.updateOne).toHaveBeenCalledWith(
+        { _id: 'uid42', delete_flg: false, push_enabled: { $ne: true }, push_delivery_version: null },
+        { $set: { push_enabled: true, updated_at: expect.any(Number) }, $inc: { push_delivery_version: 1 } },
+        { runValidators: true }
+      );
+    });
+
+    test('認証後に削除された場合は拒否する', async () => {
+      findActiveUser.mockResolvedValueOnce(account).mockRejectedValueOnce(new (require('../../../utils/appError'))({ code: 'INVALID_PERMISSION' }));
+      User.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+      await expect(userService.enablePush('uid42', buildDeliveryId(account))).rejects.toMatchObject({
+        message: { code: 'INVALID_PERMISSION' },
+      });
+    });
+
+    test('OneSignal無効時はDB更新前に拒否する', async () => {
+      mockIsOneSignalEnabled.mockReturnValue(false);
+      await expect(userService.enablePush('uid42')).rejects.toMatchObject({
+        message: { code: 'EXTERNAL_FEATURE_DISABLED', details: { feature: 'oneSignalPush' } },
+      });
+      expect(User.updateOne).not.toHaveBeenCalled();
     });
   });
 
@@ -165,6 +198,21 @@ describe('userのサービス', () => {
       expect(result).toMatchObject({ username: 'Alice' });
     });
 
+    test('省略したPush設定は読み込み済みの古い値で上書きしない', async () => {
+      setFoundUser({ _id: userId, push_enabled: false, replied_post_push_enabled: false });
+      User.findByIdAndUpdate.mockReturnValue({
+        select: jest.fn().mockResolvedValue({ _id: userId }),
+      });
+      const partial = { ...body };
+      delete partial.push_enabled;
+      delete partial.replied_post_push_enabled;
+      await userService.updateUser(partial, userId);
+      const changes = User.findByIdAndUpdate.mock.calls[0][1];
+      expect(changes.reply_push_enabled).toBe(false);
+      expect(changes).not.toHaveProperty('push_enabled');
+      expect(changes).not.toHaveProperty('replied_post_push_enabled');
+    });
+
     test('OneSignal無効時はpush設定の新規有効化をDB更新前に拒否する', async () => {
       mockIsOneSignalEnabled.mockReturnValue(false);
       setFoundUser({
@@ -207,15 +255,11 @@ describe('userのサービス', () => {
 
       await userService.updateUser(unrelatedUpdate, userId);
 
-      expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
-        userId,
-        expect.objectContaining({
-          push_enabled: true,
-          reply_push_enabled: false,
-          replied_post_push_enabled: true,
-        }),
-        { new: true, runValidators: true }
-      );
+      const changes = User.findByIdAndUpdate.mock.calls[0][1];
+      expect(changes.username).toBe('Alice');
+      expect(changes).not.toHaveProperty('push_enabled');
+      expect(changes).not.toHaveProperty('reply_push_enabled');
+      expect(changes).not.toHaveProperty('replied_post_push_enabled');
     });
   });
 
@@ -224,7 +268,7 @@ describe('userのサービス', () => {
     const base = {
       _id: id,
       username: 'New',
-      mail: 'new@example.com',
+      mail: syntheticMail('new'),
       password: 'pw',
       role: 'User',
       delete_flg: false,
@@ -236,7 +280,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'Old',
-        mail: 'old@example.com',
+        mail: syntheticMail('old'),
         role: 'User',
         delete_flg: false,
       });
@@ -260,7 +304,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'Old',
-        mail: 'old@example.com',
+        mail: syntheticMail('old'),
         role: 'User',
         delete_flg: false,
       });
@@ -280,7 +324,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'Target',
-        mail: 'target@example.com',
+        mail: syntheticMail('target'),
         role: 'Editor',
         delete_flg: false,
       });
@@ -291,7 +335,7 @@ describe('userのサービス', () => {
         {
           ...base,
           username: 'Target',
-          mail: 'target@example.com',
+          mail: syntheticMail('target'),
           password: undefined,
           role: 'Author',
           delete_flg: false,
@@ -314,7 +358,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'Target',
-        mail: 'target@example.com',
+        mail: syntheticMail('target'),
         role: 'Author',
         delete_flg: false,
       });
@@ -325,7 +369,7 @@ describe('userのサービス', () => {
         {
           ...base,
           username: 'Target',
-          mail: 'target@example.com',
+          mail: syntheticMail('target'),
           password: undefined,
           role: 'Author',
           delete_flg: false,
@@ -347,14 +391,14 @@ describe('userのサービス', () => {
         .mockResolvedValueOnce({
           _id: id,
           username: 'Target',
-          mail: 'target@example.com',
+          mail: syntheticMail('target'),
           role: 'Editor',
           delete_flg: false,
         })
         .mockResolvedValueOnce({
           _id: id,
           username: 'Target',
-          mail: 'target@example.com',
+          mail: syntheticMail('target'),
           role: 'Author',
           delete_flg: false,
         });
@@ -370,7 +414,7 @@ describe('userのサービス', () => {
       const payload = {
         ...base,
         username: 'Target',
-        mail: 'target@example.com',
+        mail: syntheticMail('target'),
         password: undefined,
         role: 'Author',
         delete_flg: false,
@@ -474,7 +518,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'Old',
-        mail: 'old@example.com',
+        mail: syntheticMail('old'),
         role: 'Author',
         delete_flg: false,
       });
@@ -509,7 +553,7 @@ describe('userのサービス', () => {
           ...base,
           username: 'Target',
           mail: null,
-          password: 'NewPassw0rd',
+          password: sample,
           role: 'Author',
           delete_flg: false,
         },
@@ -518,7 +562,7 @@ describe('userのサービス', () => {
       );
 
       const updateOperation = User.findOneAndUpdate.mock.calls[0][1];
-      expect(updateOperation.$set.password).toBe('NewPassw0rd');
+      expect(updateOperation.$set.password).toBe(sample);
       expect(updateOperation.$inc).toEqual({ session_version: 1 });
       expect(updateOperation.$set).not.toHaveProperty('delete_flg');
       expect(updateOperation.$set).not.toHaveProperty('deleted_at');
@@ -633,7 +677,7 @@ describe('userのサービス', () => {
       });
       User.findOneAndUpdate.mockResolvedValue({
         _id: id,
-        mail: 'new@example.com',
+        mail: syntheticMail('new'),
         role: 'Author',
       });
 
@@ -642,13 +686,13 @@ describe('userのサービス', () => {
         { user_id: 'admin' }
       );
 
-      expect(User.findOne).toHaveBeenCalledWith({ mail: 'new@example.com' });
+      expect(User.findOne).toHaveBeenCalledWith({ mail: syntheticMail('new') });
       expect(User.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: id, delete_flg: false },
-        expect.objectContaining({ mail: 'new@example.com' }),
+        expect.objectContaining({ mail: syntheticMail('new') }),
         { new: true, runValidators: true }
       );
-      expect(result).toMatchObject({ mail: 'new@example.com' });
+      expect(result).toMatchObject({ mail: syntheticMail('new') });
     });
 
     test('メールをnullへ変更する場合は重複検索を行わない', async () => {
@@ -656,7 +700,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'New',
-        mail: 'old@example.com',
+        mail: syntheticMail('old'),
         role: 'Author',
         delete_flg: false,
       });
@@ -685,7 +729,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'New',
-        mail: 'new@example.com',
+        mail: syntheticMail('new'),
         role: 'Author',
         delete_flg: false,
       });
@@ -704,7 +748,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'New',
-        mail: 'new@example.com',
+        mail: syntheticMail('new'),
         role: 'Author',
         delete_flg: false,
       });
@@ -728,7 +772,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'TargetAdmin',
-        mail: 'target-admin@example.com',
+        mail: syntheticMail('target-admin'),
         role: 'Administrator',
         delete_flg: false,
       });
@@ -739,7 +783,7 @@ describe('userのサービス', () => {
             ...base,
             password: undefined,
             username: 'TargetAdmin',
-            mail: 'target-admin@example.com',
+            mail: syntheticMail('target-admin'),
             role: 'Editor',
           },
           { user_id: 'admin' }
@@ -753,7 +797,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'TargetAdmin',
-        mail: 'target-admin@example.com',
+        mail: syntheticMail('target-admin'),
         role: 'Administrator',
         delete_flg: false,
       });
@@ -764,7 +808,7 @@ describe('userのサービス', () => {
             ...base,
             password: undefined,
             username: 'TargetAdmin',
-            mail: 'target-admin@example.com',
+            mail: syntheticMail('target-admin'),
             role: 'Administrator',
             delete_flg: true,
           },
@@ -779,7 +823,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'OldAdmin',
-        mail: 'target-admin@example.com',
+        mail: syntheticMail('target-admin'),
         role: 'Administrator',
         delete_flg: false,
       });
@@ -794,7 +838,7 @@ describe('userのサービス', () => {
           ...base,
           password: undefined,
           username: 'UpdatedAdmin',
-          mail: 'target-admin@example.com',
+          mail: syntheticMail('target-admin'),
           role: 'Administrator',
         },
         { user_id: 'admin' }
@@ -823,7 +867,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'Old',
-        mail: 'old@example.com',
+        mail: syntheticMail('old'),
         role: 'User',
         delete_flg: false,
       });
@@ -858,7 +902,7 @@ describe('userのサービス', () => {
       User.findById.mockResolvedValue({
         _id: id,
         username: 'Before',
-        mail: 'before@example.com',
+        mail: syntheticMail('before'),
         role: 'Author',
         delete_flg: false,
       });
@@ -1044,7 +1088,7 @@ describe('userのサービス', () => {
     test('パスワード更新', async () => {
       const foundUser = {
         _id: 'u1',
-        mail: 'u1@example.com',
+        mail: syntheticMail('u1'),
         lang: 'he',
         username: 'User',
         comparePassword: jest.fn().mockResolvedValue(true),
@@ -1081,12 +1125,12 @@ describe('userのサービス', () => {
         NODE_ENV: 'production',
         SEND_MAIL_HOST: 'smtp.example.com',
         SEND_MAIL_PORT: '25',
-        NO_REPLY_MAIL: 'noreply@example.com',
+        NO_REPLY_MAIL: syntheticMail('noreply'),
         VUE_APP_APPNAME: 'TESTAPP',
       };
       const foundUser = {
         _id: 'u1',
-        mail: 'u1@example.com',
+        mail: syntheticMail('u1'),
         lang: 'he',
         username: 'User',
         comparePassword: jest.fn().mockResolvedValue(true),

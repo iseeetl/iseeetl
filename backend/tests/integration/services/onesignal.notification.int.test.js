@@ -1,3 +1,13 @@
+const syntheticMail = require('../../_helpers/syntheticMail');
+jest.mock('../../../integrations/onesignal/notification.client', () => ({ dispatchNotification: jest.fn() }));
+jest.mock('../../../config/featureFlags', () => ({
+  ...jest.requireActual('../../../config/featureFlags'),
+  isOneSignalEnabled: () => true,
+  getOneSignalConfig: () => ({
+    appId: 'synthetic-app',
+    externalIdSecret: 'synthetic-notification-sender-test-secret',
+  }),
+}));
 jest.mock('../../../services/timeline/shared/notificationSender', () => ({
   dispatchPushNotification: jest.fn(),
 }));
@@ -16,7 +26,7 @@ const KickedUser = require('../../../models/KickedUser');
 const createUser = (overrides = {}) =>
   User.create({
     username: `user-${Date.now()}-${Math.random()}`,
-    mail: `user-${Date.now()}-${Math.random()}@example.com`,
+    mail: syntheticMail(`user-${Date.now()}-${Math.random()}`),
     lang: 'ja',
     ...overrides,
   });
@@ -24,6 +34,30 @@ const createUser = (overrides = {}) =>
 describe('OneSignal通知の結合動作', () => {
   beforeEach(() => {
     dispatchPushNotification.mockClear();
+  });
+
+  test('送信時だけ配信バージョンを取得し、従来の受信者と再開済みの受信者を区別する', async () => {
+    const sender = jest.requireActual('../../../services/timeline/shared/notificationSender');
+    const { dispatchNotification } = require('../../../integrations/onesignal/notification.client');
+    const { buildDeliveryId, buildOneSignalExternalId } = require('../../../integrations/onesignal/identity');
+    const legacy = await createUser({ push_enabled: true });
+    const resumed = await createUser({ push_enabled: true, push_delivery_version: 2 });
+    const stopped = await createUser({ push_enabled: false, push_delivery_version: 1 });
+    const floor = await Floor.create({ user: legacy._id, title: 'Floor' });
+    const room = await Room.create({ user: legacy._id, floor: floor._id, title: 'Room', member_only: false });
+
+    expect(await User.findById(resumed.id).lean()).not.toHaveProperty('push_delivery_version');
+    const selected = await User.findById(resumed.id).select('_id push_enabled push_delivery_version').lean();
+    expect(selected.push_delivery_version).toBe(2);
+    expect(buildDeliveryId(selected)).not.toBe(buildOneSignalExternalId(resumed.id));
+    const ids = await sender.dispatchPushNotification({
+      userIds: [resumed.id, stopped.id, legacy.id, resumed.id], roomId: room.id,
+    });
+    expect(ids).toEqual([resumed.id, legacy.id]);
+    expect(dispatchNotification).toHaveBeenCalledTimes(1);
+    expect(dispatchNotification).toHaveBeenCalledWith(expect.objectContaining({
+      include_external_user_ids: [buildDeliveryId(selected), buildOneSignalExternalId(legacy.id)],
+    }));
   });
 
   test('通知を有効にしていて絞り込み条件に一致するユーザだけへ送信する', async () => {
