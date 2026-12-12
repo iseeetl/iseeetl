@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Tầng đã truy cập gần đây",
+    "clear": "Xóa lịch sử"
+  },
   "displayTools": {
     "quick": "Mẫu câu",
     "always": "Thao tác luôn hiển thị",

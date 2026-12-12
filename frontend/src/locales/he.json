@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "קומות אחרונות",
+    "clear": "ניקוי ההיסטוריה"
+  },
   "displayTools": {
     "quick": "טקסט מוכן",
     "always": "פעולות גלויות תמיד",

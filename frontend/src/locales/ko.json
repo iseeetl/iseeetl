@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "최근 이용한 층",
+    "clear": "기록 지우기"
+  },
   "displayTools": {
     "quick": "상용구",
     "always": "항상 표시할 작업",

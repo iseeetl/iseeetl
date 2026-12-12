@@ -3,6 +3,7 @@ import { reactive } from 'vue';
 import { setTestRoute, shallowMount } from '../helpers/testUtils';
 import { createMemoryHistory, createRouter as createVueRouter } from 'vue-router';
 import Room from '@/views/Room.vue';
+import { clearRecentFloors, recentFloorIds } from '@/features/floor/recentFloors';
 import chatApi from '@/api/chat';
 import roomApi from '@/api/room';
 
@@ -973,6 +974,26 @@ describe('ルーム一覧画面', () => {
       type: 'doUpdateFloor',
       payload: { id: 'floor-1', title: 'English' },
     });
+  });
+
+  it('ルーム一覧を読み終えた時点でだけフロアを記録する', async () => {
+    const id = 'b'.repeat(24);
+    const userId = 'viewer';
+    const wrapper = shallowMount(buildViewWithoutLifecycle(Room), createMountOptions({
+      route: { params: { floor_id: id } },
+      store: createStoreMock({ getters: { userId } }),
+    }));
+    const vm = wrapper.vm;
+    vm.checkUserRole = vi.fn();
+    vm.checkKickedUser = vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false);
+    vm.fetchAndSetFloorDetails = vi.fn().mockResolvedValue({ _id: id });
+    vm.fetchRoomList = vi.fn(() => expect(recentFloorIds(userId)).toEqual([]));
+    await vm.initRoom();
+    expect(recentFloorIds(userId)).toEqual([]);
+    await vm.initRoom();
+    expect(recentFloorIds(userId)).toEqual([id]);
+    clearRecentFloors(userId);
+    wrapper.unmount();
   });
 
   it('ログイン時にinitRoomが必要な処理を呼ぶ', async () => {

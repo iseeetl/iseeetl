@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Pisos recientes",
+    "clear": "Borrar historial"
+  },
   "displayTools": {
     "quick": "Frases",
     "always": "Acciones siempre visibles",

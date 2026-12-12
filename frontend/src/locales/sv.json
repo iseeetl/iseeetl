@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Senast besökta våningar",
+    "clear": "Rensa historik"
+  },
   "displayTools": {
     "quick": "Snabbtext",
     "always": "Alltid synliga åtgärder",

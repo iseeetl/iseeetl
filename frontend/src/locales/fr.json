@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Étages récents",
+    "clear": "Effacer l’historique"
+  },
   "displayTools": {
     "quick": "Phrases types",
     "always": "Actions toujours visibles",

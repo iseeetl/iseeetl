@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "最近利用したフロア",
+    "clear": "履歴を消去"
+  },
   "privateRooms": {
     "byEmail": "登録メールアドレスで個別に招待",
     "mixedHint": "発行済みの「承認不要」のURLは引き続き使えます。承認制に統一する場合は無効にしてください。",
