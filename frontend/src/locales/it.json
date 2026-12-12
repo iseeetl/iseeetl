@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Piani recenti",
+    "clear": "Cancella cronologia"
+  },
   "displayTools": {
     "quick": "Frasi pronte",
     "always": "Azioni sempre visibili",

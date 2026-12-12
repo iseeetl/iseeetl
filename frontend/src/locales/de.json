@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Zuletzt besuchte Etagen",
+    "clear": "Verlauf löschen"
+  },
   "displayTools": {
     "quick": "Textbausteine",
     "always": "Immer sichtbare Aktionen",

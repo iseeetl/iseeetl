@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "最近访问的频道",
+    "clear": "清除历史记录"
+  },
   "displayTools": {
     "quick": "常用语",
     "always": "始终显示的操作",

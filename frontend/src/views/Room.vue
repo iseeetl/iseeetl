@@ -486,6 +486,7 @@
 
 <script>
 import chatApi from '@/api/chat';
+import { rememberFloor } from '@/features/floor/recentFloors';
 import floorApi from '@/api/floor';
 import kickedUserApi from '@/api/kickedUser';
 import roomApi from '@/api/room';
@@ -727,6 +728,7 @@ export default {
       }
     },
     async initRoom() {
+      const visitor = this.$store.getters.userId;
       const initialization = this.beginRoomInitialization();
       try {
         if (this.$store.getters.userIsLogin) {
@@ -746,6 +748,7 @@ export default {
 
         await this.fetchRoomList(initialization);
         if (!this.isRoomInitializationCurrent(initialization)) return;
+        if (floor?._id === initialization.floorId) rememberFloor(visitor, this.$store.getters, floor._id);
         this.activateRoomListAnalytics(floor);
       } catch (err) {
         if (!this.isRoomInitializationCurrent(initialization)) return;

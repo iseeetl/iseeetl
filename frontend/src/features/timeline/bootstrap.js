@@ -1,3 +1,4 @@
+import { rememberFloor } from '@/features/floor/recentFloors';
 import chatApi from '@/api/chat';
 import kickedUserApi from '@/api/kickedUser';
 import roomApi from '@/api/room';
@@ -177,6 +178,7 @@ export const bootstrapRoomResources = async (ctx, room, { lifecycleGeneration = 
 
 export const initTimeLine = async (ctx) => {
   const lifecycleGeneration = captureTimelineLifecycle(ctx);
+  const visitor = ctx.$store.getters.userId;
   ctx.initializationError = '';
   try {
     const isKicked = await checkKickedUser(ctx, { lifecycleGeneration });
@@ -192,6 +194,7 @@ export const initTimeLine = async (ctx) => {
     ctx.timelineResourcesReady = true;
     ctx.activateTimelineAnalytics?.(room);
     ctx.connectInitialSocket();
+    rememberFloor(visitor, ctx.$store.getters, room.floor._id);
     const postId = readRoutePostId(ctx);
     if (postId) {
       try {

@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Son ziyaret edilen katlar",
+    "clear": "Geçmişi temizle"
+  },
   "displayTools": {
     "quick": "Hazır metin",
     "always": "Her zaman görünen işlemler",

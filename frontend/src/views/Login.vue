@@ -169,6 +169,7 @@ import LineLoginButton from '@/components/login/LineLoginButton.vue';
 import UiButton from '@/components/ui/UiButton.vue';
 import UiField from '@/components/ui/UiField.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
+import { isFloorId } from '@/features/floor/recentFloors';
 import { buildRoomContextQuery, resolveRoomContextIds } from '@/utils/routeRoomContext';
 
 const invitePattern = /^#room-invite-([a-f0-9]{24})-([a-f0-9]{24})-([a-f0-9]{48})$/i;
@@ -296,8 +297,11 @@ export default {
         return;
       }
       const { floorId, roomId } = resolveRoomContextIds(this.$route, { source: 'both', trim: true });
-      if (floorId && roomId) this.$router.push({ path: `/floor/${floorId}/room/${roomId}` });
-      else this.$router.push({ name: 'Floor' });
+      if (floorId && roomId) {
+        this.$router.push({ path: `/floor/${floorId}/room/${roomId}` });
+      } else if (isFloorId(floorId) && !Array.isArray(this.$route.query?.floor_id)) {
+        this.$router.push({ name: 'Room', params: { floor_id: floorId } });
+      } else this.$router.push({ name: 'Floor' });
     },
 
     async login() {

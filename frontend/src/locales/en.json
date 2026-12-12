@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Recent floors",
+    "clear": "Clear history"
+  },
   "privateRooms": {
     "byEmail": "Invite by account email",
     "mixedHint": "Existing direct links still work. Revoke them to require approval for everyone.",

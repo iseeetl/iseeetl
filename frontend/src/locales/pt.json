@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Andares recentes",
+    "clear": "Limpar histórico"
+  },
   "displayTools": {
     "quick": "Frases prontas",
     "always": "Ações sempre visíveis",

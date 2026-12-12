@@ -1,4 +1,8 @@
 {
+  "recentFloors": {
+    "title": "Lantai yang baru dikunjungi",
+    "clear": "Hapus riwayat"
+  },
   "privateRooms": {
     "byEmail": "Undang melalui email akun",
     "mixedHint": "Tautan tanpa persetujuan tetap aktif. Nonaktifkan jika semua peserta harus mendapat persetujuan.",

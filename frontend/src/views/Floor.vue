@@ -75,6 +75,14 @@
           </div>
         </div>
 
+        <RecentFloors
+          v-if="userIsLogin && userId && currentPage === 1 && !search"
+          :key="userId"
+          ref="recent"
+          :user-id="userId"
+          :title-for="getFloorTitle"
+        />
+
         <ul class="card-wrapper">
           <li v-for="floor in floors" :key="floor._id">
             <article class="floor-card floor-card--interactive">
@@ -233,6 +241,8 @@ import { appendApiErrorMessage } from '@/api/apiClient';
 import DateUtil from '@/utils/dateUtil.js';
 import { useOptionsVuelidate } from '@/utils/validation';
 import { minLength, maxLength } from '@vuelidate/validators';
+import RecentFloors from '@/components/floor/RecentFloors.vue';
+import { forgetFloor } from '@/features/floor/recentFloors';
 import EditFloorDialog from '@/components/floor/EditFloorDialog.vue';
 import DeleteFloorDialog from '@/components/floor/DeleteFloorDialog.vue';
 import UpdateFloorDisplayConfirm from '@/components/floor/UpdateFloorDisplayConfirm.vue';
@@ -246,6 +256,7 @@ import userDisplayMethods from '@/features/profile/userDisplayMethods';
 export default {
   name: 'Floor',
   components: {
+    RecentFloors,
     EditFloorDialog,
     DeleteFloorDialog,
     UpdateFloorDisplayConfirm,
@@ -460,6 +471,8 @@ export default {
     },
     successDeleteFloor() {
       const deletedFloorId = this.deleteFloorValue?._id;
+      forgetFloor(this.userId, deletedFloorId);
+      this.$refs.recent?.refresh?.();
       const index = this.floors.findIndex((floor) => floor._id === deletedFloorId);
       const candidateIds = [];
       if (index !== -1) {
