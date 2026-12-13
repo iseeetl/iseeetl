@@ -1,3 +1,4 @@
+const { editionPatch } = require('./floorEdition');
 const { revokeFloor } = require('../../socket/configurationRevocation');
 const AppError = require('../../utils/appError');
 const { isGoogleTranslateEnabled } = require('../../config/featureFlags');
@@ -76,6 +77,7 @@ exports.managementUpdate = async (body, jwtPayload) => {
       ? foundFloor.target_langs
       : [];
 
+  const edition = editionPatch(body, foundFloor);
   const isContentModified = foundFloor.title !== title || foundFloor.description !== description;
   const isLangChanged = foundFloor.lang !== lang;
 
@@ -93,6 +95,7 @@ exports.managementUpdate = async (body, jwtPayload) => {
   }
 
   const updateFloor = {
+    ...edition,
     title: title,
     description: description,
     lang: lang,

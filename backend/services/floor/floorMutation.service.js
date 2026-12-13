@@ -1,3 +1,4 @@
+const { editionPatch } = require('./floorEdition');
 const ROLES = require('../../constants/roles');
 const { revokeFloor } = require('../../socket/configurationRevocation');
 const AppError = require('../../utils/appError');
@@ -38,6 +39,7 @@ exports.create = async (body, jwtPayload) => {
 
   await findActiveUser(decodedUserId, { error: { code: 'INVALID_PERMISSION' } });
 
+  const edition = editionPatch(body);
   const titleAndDescriptionTranslations = targetLangs.length
     ? await translationService.translateTitleAndDescription(
         decodedUserId,
@@ -49,6 +51,7 @@ exports.create = async (body, jwtPayload) => {
     : [];
 
   const newFloor = {
+    ...edition,
     user: decodedUserId,
     title,
     description,
@@ -101,6 +104,7 @@ exports.update = async (body, jwtPayload) => {
     throw new AppError({ code: 'FORBIDDEN' });
   }
 
+  const edition = editionPatch(body, foundFloor);
   const isContentModified = foundFloor.title !== title || foundFloor.description !== description;
 
   const isLangChanged = foundFloor.lang !== lang;
@@ -119,6 +123,7 @@ exports.update = async (body, jwtPayload) => {
   }
 
   const updateData = {
+    ...edition,
     title,
     description,
     lang,

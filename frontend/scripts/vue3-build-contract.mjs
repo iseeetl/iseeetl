@@ -8,7 +8,7 @@ const fail = (message) => {
 };
 
 export const parseArguments = (argumentsList) => {
-  const allowed = new Set(['--mode', '--release-tag', '--release-commit']);
+  const allowed = new Set(['--mode', '--release-tag', '--release-commit', '--edition']);
   const values = {};
   for (let index = 0; index < argumentsList.length; index += 2) {
     const key = argumentsList[index];
@@ -43,6 +43,10 @@ export const resolveBuildRequest = (values) => {
   if (Boolean(releaseTag) !== Boolean(releaseCommit)) {
     fail('リリースのタグとコミットを両方指定してください');
   }
+  const edition = values['--edition'];
+  if (edition && (!releaseTag || !/^[sl][1-9][0-9]{0,7}$/.test(edition))) {
+    fail('版別ビルドには正しい版番号、リリースタグ、コミットが必要です');
+  }
   if (releaseTag) {
     if (mode !== 'production') fail('リリース情報を指定する場合はproductionモードを使用してください');
     if (!releaseTagPattern.test(releaseTag)) fail('リリースタグの形式が不正です');
@@ -52,7 +56,8 @@ export const resolveBuildRequest = (values) => {
       kind: 'release',
       releaseTag,
       releaseCommit,
-      releaseId: `${releaseTag}@${releaseCommit}`,
+      ...(edition ? { edition } : {}),
+      releaseId: releaseTag + '@' + releaseCommit + (edition ? '@' + edition : ''),
     };
   }
 

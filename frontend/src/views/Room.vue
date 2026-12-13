@@ -18,6 +18,13 @@
           <BackButton />
 
           <h1 v-if="floorTitle" class="view-title" dir="auto">{{ `${floorTitle} ${$t('ルーム一覧')}` }}</h1>
+          <UiButton
+            v-if="edition && canManageFloor && floorDetails && floorId === $route.params.floor_id"
+            appearance="text" icon-only :aria-label="$t('フロアを編集')" :title="$t('フロアを編集')"
+            data-testid="room-list-edit-floor" @click="floorEditOpen = true"
+          >
+            <UiIcon name="edit" />
+          </UiButton>
         </div>
 
         <p v-if="floorDescription" class="room-description" dir="auto">
@@ -27,6 +34,14 @@
 
       <div class="view-content">
         <DeviceSetupHint v-if="floorDetails?.device_setup_hint === true" />
+        <div v-if="showRoomFilter" class="room-name-filter">
+          <label for="room-name-filter">{{ $t('roomNameFilter') }}</label>
+          <input id="room-name-filter" v-model="roomNameQuery" type="search" dir="auto"
+            autocomplete="off" aria-controls="floor-rooms" />
+          <span role="status" class="room-filter-status">
+            <template v-if="roomFilter && !filteredRooms.length">{{ $t('条件に一致するデータがありません') }}</template>
+          </span>
+        </div>
         <div class="view-action" v-if="canManageFloor">
           <UiButton
             v-if="canManageFloor"
@@ -130,18 +145,19 @@
 
         <draggable
           tag="ul"
+          id="floor-rooms"
           class="room-list"
           handle=".room-handle"
-          :list="rooms"
+          :list="filteredRooms"
           item-key="_id"
-          :disabled="sending"
+          :disabled="sending || !!roomFilter"
           @end="onDragEnd"
         >
           <template #item="{ element: room }">
           <li>
             <div class="room-wrapper">
               <UiTooltip
-                v-if="canManageFloor"
+                v-if="canManageFloor && !roomFilter"
                 class="room-handle-tooltip"
                 :text="$t('ドラッグアンドドロップ')"
               >
@@ -404,6 +420,16 @@
       @close="closeDeleteFloorMember"
     />
 
+    <EditFloorDialog
+      v-if="edition && canManageFloor && floorDetails"
+      :key="floorId"
+      :dialog-visible="floorEditOpen"
+      :props-floor="floorDetails"
+      :target-name="floorTitle || ''"
+      @success="floorSaved"
+      @close="floorEditOpen = false"
+    />
+
     <LeaveFloorMemberDialog
       :dialogVisible="leaveFloorMemberDialogVisible"
       :floorId="floorId || ''"
@@ -515,6 +541,9 @@ import RoomTagDialog from '@/components/room-tag/RoomTagDialog.vue';
 import ScopedAIAnalysisSettingDialog from '@/components/analysis/ScopedAIAnalysisSettingDialog.vue';
 import ResourceQuickTextDialog from '@/components/quicktext/ResourceQuickTextDialog.vue';
 
+import { edition } from '@/features/floorEditions';
+import EditFloorDialog from '@/components/floor/EditFloorDialog.vue';
+import { beginPlannedPageLeave } from '@/utils/plannedPageLeave';
 import FloorTagDialog from '@/components/floor-tag/FloorTagDialog.vue';
 
 import draggable from 'vuedraggable';
@@ -539,6 +568,7 @@ export default {
     },
   },
   components: {
+    EditFloorDialog,
     DeviceSetupHint,
     BackButton,
     EditRoomDialog,
@@ -572,6 +602,19 @@ export default {
     UiTooltip,
   },
   computed: {
+    showRoomFilter() {
+      return this.edition.startsWith('l');
+    },
+    roomFilter() {
+      return this.showRoomFilter ? this.roomNameQuery.trim().normalize('NFKC').toLowerCase() : '';
+    },
+    filteredRooms() {
+      // Preserve the original list for reordering. Only search the visible title of rooms returned by the API.
+      if (!this.roomFilter) return this.rooms;
+      return this.rooms.filter(room =>
+        (this.getRoomTitle(room) || '').normalize('NFKC').toLowerCase().includes(this.roomFilter)
+      );
+    },
     canManageFloor() {
       return this.isAdmin || this.isFloorEditor || this.isFloorMember;
     },
@@ -604,11 +647,14 @@ export default {
       floorTitle: null,
       floorDescription: null,
       floorDetails: null,
+      edition,
+      floorEditOpen: false,
       floorLang: null,
       floorTranslations: [],
       floorImageUrl: null,
 
       rooms: [],
+      roomNameQuery: '',
 
       isAdmin: false,
       isFloorEditor: false,
@@ -799,7 +845,22 @@ export default {
       }
     },
 
+    floorSaved(floor) {
+      this.floorEditOpen = false;
+      if (floor?._id !== this.$route.params.floor_id) return;
+      const previous = this.floorDetails?.ui_channel ?? 'latest';
+      this.setFloorDetails(floor);
+      if ((floor.ui_channel ?? 'latest') !== previous) {
+        beginPlannedPageLeave();
+        window.location.reload();
+      }
+    },
+
     setFloorDetails(floorData) {
+      if (this.floorId !== floorData._id) {
+        this.floorEditOpen = false;
+        this.roomNameQuery = '';
+      }
       this.floorId = floorData._id;
       this.floorDetails = floorData;
       this.floorLang = floorData.lang;
@@ -935,6 +996,7 @@ export default {
     },
 
     onDragEnd(event) {
+      if (this.roomFilter) return;
       const newIndex =
         typeof event?.newDraggableIndex === 'number'
           ? event.newDraggableIndex
@@ -1302,8 +1364,56 @@ export default {
   padding: 0px;
 }
 
+.room-decoration .view-header {
+  height: auto;
+  min-height: 48px;
+}
+
+.room-decoration .view-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: 6px;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.room-decoration .view-header > .ui-button {
+  flex-shrink: 0;
+}
+
 .view-action .ui-button {
   margin-inline-start: 0;
+}
+
+.room-name-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-block: 8px 12px;
+}
+.room-name-filter label {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.room-name-filter input {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  max-inline-size: min(100%, 26rem);
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 6px 10px;
+  font: inherit;
+  border: 1px solid #697482;
+  border-radius: 5px;
+  background: white;
+  color: #171717;
+}
+.room-filter-status {
+  font-size: 0.875rem;
+}
+.room-filter-status:empty {
+  display: none;
 }
 
 .room-list {

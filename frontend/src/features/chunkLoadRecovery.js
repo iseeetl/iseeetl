@@ -1,3 +1,5 @@
+import { edition, editingTimeline } from './floorEditions.js';
+
 const markerPrefix = 'iseeetl:safe-reload:';
 const markerValue = 'attempted';
 const confirmedChunkErrorPatterns = [
@@ -37,6 +39,10 @@ export const createChunkLoadRecovery = ({
   };
 
   const attemptReload = (event) => {
+    if (edition && editingTimeline(windowRef?.document)) {
+      preventDefault(event);
+      return true;
+    }
     if (!windowRef || !windowRef.location || typeof windowRef.location.reload !== 'function') {
       return requireLocalRecovery('unavailable', event);
     }

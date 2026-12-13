@@ -243,6 +243,35 @@ const buildViewWithoutLifecycle = (view) => ({
 });
 
 describe('ルーム一覧画面', () => {
+  it('最新版だけでルーム名を絞り込み、クリアで元の順序と並べ替えを復元する', async () => {
+    const wrapper = shallowMount(buildViewWithoutLifecycle(Room), createMountOptions());
+    const rooms = [buildRoomFixture('日本語'), buildRoomFixture('ISeee')];
+    await wrapper.setData({ rooms, isAdmin: true });
+    expect(wrapper.find('#room-name-filter').exists()).to.equal(false);
+    await wrapper.setData({ edition: 's4' });
+    expect(wrapper.find('#room-name-filter').exists()).to.equal(false);
+    await wrapper.setData({ edition: 'l6' });
+    const field = wrapper.get('#room-name-filter');
+    await field.setValue('  ｉＳｅｅｅ  ');
+    expect(wrapper.vm.filteredRooms.map(room => room.title)).to.deep.equal(['ISeee']);
+    expect(wrapper.find('.room-handle-tooltip').exists()).to.equal(false);
+    await field.setValue('存在しないルーム');
+    expect(wrapper.vm.filteredRooms).to.have.lengthOf(0);
+    expect(wrapper.get('.room-filter-status').text()).to.equal('条件に一致するデータがありません');
+    await field.setValue('');
+    expect(wrapper.vm.filteredRooms).to.equal(wrapper.vm.rooms);
+    expect(wrapper.vm.rooms.map(room => room.title)).to.deep.equal(['日本語', 'ISeee']);
+  });
+
+  it('利用言語に合わせて表示中のルーム名を検索する', async () => {
+    const wrapper = shallowMount(buildViewWithoutLifecycle(Room), createMountOptions({ mocks: { $i18n: { locale: 'id' } } }));
+    const room = { ...buildRoomFixture('日本語'), translations: [{ lang: 'id', title: 'Bahasa Jepang' }] };
+    await wrapper.setData({ rooms: [room], edition: 'l6', roomNameQuery: 'jepang' });
+    expect(wrapper.vm.filteredRooms).to.have.lengthOf(1);
+    await wrapper.setData({ roomNameQuery: '日本語' });
+    expect(wrapper.vm.filteredRooms).to.have.lengthOf(0);
+  });
+
   it('全ルーム表示確認へ送信状態を渡す', async () => {
     const View = buildViewWithoutLifecycle(Room);
     const wrapper = shallowMount(View, createMountOptions());

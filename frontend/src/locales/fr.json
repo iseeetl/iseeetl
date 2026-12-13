@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Filtrer par nom de salle",
+  "floorVersion": {
+    "title": "Version de l’application",
+    "latest": "Dernière version",
+    "stable": "Version stable"
+  },
   "deviceSetup": {
     "title": "Écran d’accueil et notifications",
     "receive": "Recevoir les réponses sur votre téléphone",

@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Filter by room name",
+  "floorVersion": {
+    "title": "App version",
+    "latest": "Latest",
+    "stable": "Stable"
+  },
   "deviceSetup": {
     "title": "Home screen & notifications",
     "receive": "Get replies on your phone",

@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Nach Raumname filtern",
+  "floorVersion": {
+    "title": "App-Version",
+    "latest": "Neueste Version",
+    "stable": "Stabile Version"
+  },
   "deviceSetup": {
     "title": "Startbildschirm und Benachrichtigungen",
     "receive": "Antworten auf dem Smartphone erhalten",

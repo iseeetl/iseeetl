@@ -76,6 +76,24 @@ const configureApp = ({ app, io, config, logger = defaultLogger }) => {
   app.use('/media', express.static(mediaRoot, staticMediaOptions));
   app.use('/profile', express.static(profileRoot, staticMediaOptions));
 
+  if (nodeEnv === 'production' && process.env.ISEEETL_UI_ROOT !== undefined) {
+    const fs = require('node:fs');
+    const { createFloorEditions } = require('./middlewares/floorEditions');
+    const root = process.env.ISEEETL_UI_ROOT;
+    if (!path.isAbsolute(root)) throw new Error('ISEEETL_UI_ROOT must be an absolute path');
+    const privateRoot = fs.realpathSync(root);
+    const releases = path.join(privateRoot, 'releases');
+    if (!fs.lstatSync(releases).isDirectory()) throw new Error('Invalid edition storage');
+    for (const dir of [distRoot, mediaRoot, profileRoot]) {
+      const shared = fs.realpathSync(dir);
+      if ([privateRoot, shared].some(parent => {
+        const child = parent === shared ? privateRoot : shared;
+        return child === parent || child.startsWith(parent + path.sep);
+      })) throw new Error('Edition storage must be separate from public paths');
+    }
+    app.use(createFloorEditions({ releases, mapFile: path.join(privateRoot, 'channel-map.json') }));
+  }
+
   app.use(
     history({
       rewrites: [

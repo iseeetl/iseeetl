@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "룸 이름으로 필터링",
+  "floorVersion": {
+    "title": "버전 관리",
+    "latest": "최신 버전",
+    "stable": "안정 버전"
+  },
   "deviceSetup": {
     "title": "홈 화면 및 알림",
     "receive": "휴대폰으로 답글 받기",

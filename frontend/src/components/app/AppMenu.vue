@@ -287,6 +287,10 @@
             <UiIcon class="app-menu__item-icon" name="close" />
             <span class="app-menu__item-text">{{ $t('メニューを閉じる') }}</span>
           </button>
+          <small v-if="edition" class="app-menu__edition" :data-edition="edition">
+            {{ edition.startsWith('s') ? $t('floorVersion.stable') : $t('floorVersion.latest') }}
+            <bdi dir="ltr">{{ edition.toUpperCase() }}</bdi>
+          </small>
         </div>
       </template>
     </UiDrawer>
@@ -294,6 +298,7 @@
 </template>
 
 <script>
+import { edition } from '@/features/floorEditions';
 import { logoutToFloor } from '@/features/profile/logoutToFloor';
 import { mapState } from 'vuex';
 import UiButton from '@/components/ui/UiButton.vue';
@@ -315,7 +320,7 @@ export default {
       default: false,
     },
   },
-  data: () => ({ logoutPending: false, logoutError: false }),
+  data: () => ({ edition, logoutPending: false, logoutError: false }),
   computed: {
     ...mapState({
       userIsLogin: (state) => state.user.isLogin,
@@ -399,6 +404,14 @@ export default {
   margin-block-start: 8px;
 }
 
+.app-menu__edition {
+  display: block;
+  padding-inline: 16px;
+  color: #60646b;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: end;
+}
 .app-menu__footer {
   flex-shrink: 0;
   padding-block: 8px;

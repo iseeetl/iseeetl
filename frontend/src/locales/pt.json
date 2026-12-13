@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Filtrar por nome da sala",
+  "floorVersion": {
+    "title": "Versão do aplicativo",
+    "latest": "Versão mais recente",
+    "stable": "Versão estável"
+  },
   "deviceSetup": {
     "title": "Tela inicial e notificações",
     "receive": "Receba respostas no celular",

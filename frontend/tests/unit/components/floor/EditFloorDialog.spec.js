@@ -94,6 +94,36 @@ const createWrapper = (overrides = {}) => {
 };
 
 describe('フロアの編集', () => {
+  it('試用版だけで選択肢を表示し、未設定時は最新版を選ぶ', async () => {
+    const wrapper = createWrapper();
+    wrapper.vm.openedDialog();
+    expect(wrapper.find('[data-testid="floor-version"]').exists()).to.equal(false);
+    await wrapper.setData({ edition: 'l4' });
+    expect(wrapper.get('input[value="latest"]').element.checked).to.equal(true);
+    await wrapper.get('input[value="stable"]').setValue();
+    expect(wrapper.vm.hasUnsavedChanges).to.equal(true);
+    wrapper.vm.openedDialog();
+    expect(wrapper.vm.channel).to.equal('latest');
+  });
+
+  it('保存済みの版を復元し、変更した場合だけ設定を送る', async () => {
+    const wrapper = createWrapper({ props: { propsFloor: existingFloor({ ui_channel: 'stable' }) } });
+    await wrapper.setData({ edition: 'l4' });
+    wrapper.vm.openedDialog();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('input[value="stable"]').element.checked).to.equal(true);
+    const save = vi.spyOn(floorApi, 'update').mockImplementation(async data => ({ data }));
+    try {
+      await wrapper.vm.update();
+      expect(save.mock.calls[0][0]).not.toHaveProperty('ui_channel');
+      await wrapper.get('input[value="latest"]').setValue();
+      await wrapper.vm.update();
+      expect(save.mock.calls[1][0].ui_channel).to.equal('latest');
+    } finally {
+      save.mockRestore();
+    }
+  });
+
   it('タイトル入力に計測用の名称案内を表示しない', () => {
     const wrapper = createWrapper();
 

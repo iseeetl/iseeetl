@@ -74,6 +74,8 @@ const FloorSchema = new mongoose.Schema({
   },
   // Only participating floors invite mobile visitors to try the setup guide.
   device_setup_hint: Boolean,
+  // No value on earlier documents means the latest edition.
+  ui_channel: { type: String, enum: ['latest', 'stable'] },
   floor_display_hidden: {
     type: Boolean,
     default: false,

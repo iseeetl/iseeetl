@@ -27,6 +27,7 @@
 </template>
 <script>
 import roomApi from '@/api/room';
+import { edition } from '@/features/floorEditions';
 
 export default {
   name: 'PrivateRoomInvite',
@@ -56,6 +57,9 @@ export default {
         return;
       }
       const login = { name: 'Login', hash: '#room-invite-' + [floor_id, room_id, token].join('-') };
+      // A reload on the login page must select this floor too. Keep the token
+      // in the fragment only, never in the query sent to the server.
+      if (edition) login.query = { floor_id, room_id };
       if (!this.$store.getters.userIsLogin) {
         this.login = login;
         return;

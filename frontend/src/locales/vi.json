@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Lọc theo tên phòng",
+  "floorVersion": {
+    "title": "Phiên bản ứng dụng",
+    "latest": "Bản mới nhất",
+    "stable": "Bản ổn định"
+  },
   "deviceSetup": {
     "title": "Màn hình chính và thông báo",
     "receive": "Nhận phản hồi trên điện thoại",

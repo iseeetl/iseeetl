@@ -1,5 +1,9 @@
 # ISeeeTimeLine
 
+フロア管理者は「バージョン管理」で最新版と安定版を選べます。版番号はメニューの最下部に表示します。最新版には[ルーム名の絞り込み](frontend/src/views/README.md)があります。
+
+本番の版別配信は [--edition 付きのビルド](frontend/scripts/README.md)、[ISEEETL_UI_ROOT の設定](backend/middlewares/README.md)、[activate-editions.js による切替と export-edition-assets.js による復旧準備](backend/scripts/README.md)を参照してください。更新前に [npm run test:editions](backend/tests/editions/README.md) で旧サーバーとの互換性を確認します。
+
 フロアからログインすると元のルーム一覧に戻ります。ログイン中に開いたフロアは、同じブラウザの[最近利用したフロア](docs/manual/features/floors.md#最近利用したフロア)から再訪できます。非表示フロアの一般公開やメンバー登録は行いません。
 
 ISeee TimeLineは、スポーツイベントに参加してリアルで観戦している人たちが、互いにタイムライン（TL）上で情報交換、情報保障を行なうためのウェブアプリケーションです。リアルタイム性の高いスポーツで利用できるように、従来のSNSにはない投稿したらすぐに利用者に共有される応答性を備えています。また、文や画像だけでなく、日本語以外の言語、音声やビデオなどの様々な方法で投稿できるようにし、さらに投稿された内容を相互に変換する機能も実装していきます。これによって、障害者や高齢者、外国人でもリアルスポーツイベントの情報が保障される環境を構築していきます。
