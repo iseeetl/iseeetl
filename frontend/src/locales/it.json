@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Filtra per nome della stanza",
+  "floorVersion": {
+    "title": "Versione app",
+    "latest": "Ultima versione",
+    "stable": "Versione stabile"
+  },
   "deviceSetup": {
     "title": "Schermata Home e notifiche",
     "receive": "Ricevi le risposte sul telefono",

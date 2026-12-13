@@ -13,6 +13,7 @@
     "dev:e2e:analytics": "node -r ./scripts/e2e/preload-analytics.js app.js",
     "e2e:db:reset": "node -r ./scripts/e2e/preload-core.js ./scripts/e2e/reset-database.js",
     "lint": "eslint .",
+    "test:editions": "node tests/editions/compatibility.js",
     "test:unit": "jest -c ./jest.unit.config.js",
     "test:int": "jest -c ./jest.integration.config.js --runInBand",
     "test:int:v1": "jest -c ./jest.integration.config.js --runInBand tests/integration/routes/v1.route.int.test.js tests/integration/routes/v1.extended.route.int.test.js",

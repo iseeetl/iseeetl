@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "按房间名称筛选",
+  "floorVersion": {
+    "title": "版本管理",
+    "latest": "最新版",
+    "stable": "稳定版"
+  },
   "deviceSetup": {
     "title": "主屏幕与通知",
     "receive": "在手机上接收回复",

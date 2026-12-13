@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "סינון לפי שם החדר",
+  "floorVersion": {
+    "title": "גרסת היישום",
+    "latest": "הגרסה האחרונה",
+    "stable": "גרסה יציבה"
+  },
   "deviceSetup": {
     "title": "מסך הבית והתראות",
     "receive": "קבלת תגובות בטלפון",

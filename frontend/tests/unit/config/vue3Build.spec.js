@@ -7,6 +7,22 @@ import {
 const releaseCommit = 'a'.repeat(40);
 
 describe('フロントエンドのビルド設定', () => {
+  it('版ごとに固有のリリースIDを付ける', () => {
+    const request = resolveBuildRequest(parseArguments(['--mode', 'production', '--release-tag', 'v1.2.3',
+      '--release-commit', releaseCommit, '--edition', 's27']));
+    expect(request.releaseId).to.equal('v1.2.3@' + releaseCommit + '@s27');
+    expect(request.edition).to.equal('s27');
+  });
+
+  it.each(['s0', 'l1/other', 's01', 'S1', 'latest', 'l123456789'])('不正な版番号 %s を拒否する', edition => {
+    expect(() => resolveBuildRequest({ '--mode': 'production', '--release-tag': 'v1.2.3',
+      '--release-commit': releaseCommit, '--edition': edition })).toThrow();
+  });
+
+  it('リリース情報を省略した版別配信を拒否する', () => {
+    expect(() => resolveBuildRequest({ '--mode': 'production', '--edition': 'l1' })).toThrow();
+  });
+
   it('開発ビルドはリリース情報を付けずに構成する', () => {
     const request = resolveBuildRequest(parseArguments(['--mode', 'development']));
 

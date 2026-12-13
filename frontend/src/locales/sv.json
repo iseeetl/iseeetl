@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Filtrera efter rumsnamn",
+  "floorVersion": {
+    "title": "Appversion",
+    "latest": "Senaste versionen",
+    "stable": "Stabil version"
+  },
   "deviceSetup": {
     "title": "Hemskärm och aviseringar",
     "receive": "Få svar i mobilen",

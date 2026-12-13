@@ -232,6 +232,62 @@ describe('フロアのサービス', () => {
     });
   });
 
+  describe('フロアのバージョン管理', () => {
+    const floor = { _id: 'floor', user: 'creator', title: 'Test', description: '', lang: 'ja',
+      target_langs: ['ja', 'id'], floor_display_hidden: true, ui_channel: 'stable' };
+    const owner = { user_role: 'Editor', user_id: 'creator' };
+    const change = { ...floor, ui_channel: 'latest' };
+    beforeEach(() => {
+      process.env.NODE_ENV = 'production';
+      process.env.ISEEETL_UI_ROOT = '/test-fixtures/editions';
+      User.findOne.mockResolvedValue({ _id: 'user' });
+      Floor.findOne.mockResolvedValue(floor);
+      FloorMember.findOne.mockResolvedValue(null);
+      Floor.findByIdAndUpdate.mockImplementation((_id, data) => ({
+        populate: jest.fn().mockResolvedValue({ ...floor, ...data }),
+      }));
+    });
+
+    test.each([owner, { user_role: 'Administrator', user_id: 'admin' }])('編集権限を確認して選択を保存 %p', async (jwt) => {
+      const result = await floorService.update(change, jwt);
+      expect(result).toMatchObject({ ui_channel: 'latest', target_langs: ['ja', 'id'], floor_display_hidden: true });
+      expect(Floor.findByIdAndUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    test('フロアメンバーは所属フロアでのみ変更できる', async () => {
+      FloorMember.findOne.mockResolvedValueOnce({ _id: 'member' });
+      const jwt = { user_role: 'Author', user_id: 'staff' };
+      await expect(floorService.update(change, jwt)).resolves.toMatchObject({ ui_channel: 'latest' });
+      await expect(floorService.update(change, jwt)).rejects.toMatchObject({ message: { code: 'FORBIDDEN' } });
+      expect(Floor.findByIdAndUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    test('ルームだけの管理者には変更させない', async () => {
+      await expect(floorService.update(change, { user_role: 'Author', user_id: 'roomAdmin' }))
+        .rejects.toMatchObject({ message: { code: 'FORBIDDEN' } });
+      expect(Floor.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    test.each([['s2'], ['l3'], ['other'], [null], [['latest']], [true]])('版名や不正値を拒否する %p', async (value) => {
+      await expect(floorService.update({ ...change, ui_channel: value }, owner))
+        .rejects.toMatchObject({ message: { code: 'INVALID_PARAMS' } });
+      expect(Floor.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    test('旧画面からの保存が既存の選択を上書きしない', async () => {
+      const other = { ...floor };
+      delete other.ui_channel;
+      await expect(floorService.update(other, owner)).resolves.toMatchObject({ ui_channel: 'stable' });
+      expect(Floor.findByIdAndUpdate.mock.calls[0][1]).not.toHaveProperty('ui_channel');
+    });
+
+    test('単一版では設定を受け付けない', async () => {
+      delete process.env.ISEEETL_UI_ROOT;
+      await expect(floorService.update(change, owner)).rejects.toMatchObject({ message: { code: 'INVALID_PARAMS' } });
+      expect(Floor.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+  });
+
   describe('削除', () => {
     const floorId = 'floorDel';
     const adminJwt = { user_role: 'Administrator', user_id: 'admin' };

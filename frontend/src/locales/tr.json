@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Oda adına göre filtrele",
+  "floorVersion": {
+    "title": "Uygulama sürümü",
+    "latest": "En son sürüm",
+    "stable": "Kararlı sürüm"
+  },
   "deviceSetup": {
     "title": "Ana ekran ve bildirimler",
     "receive": "Yanıtları telefonunuzdan alın",

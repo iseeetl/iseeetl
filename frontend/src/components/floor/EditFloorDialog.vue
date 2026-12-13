@@ -183,6 +183,20 @@
           </label>
         </div>
       </div>
+
+      <fieldset v-if="edition && !propsFloor?.delete_flg" class="floor-version" data-testid="floor-version">
+        <legend>{{ $t('floorVersion.title') }}</legend>
+        <div class="floor-version__options">
+          <label>
+            <input type="radio" name="floor-version" v-model="channel" value="latest" :disabled="sending" />
+            {{ $t('floorVersion.latest') }}
+          </label>
+          <label>
+            <input type="radio" name="floor-version" v-model="channel" value="stable" :disabled="sending" />
+            {{ $t('floorVersion.stable') }}
+          </label>
+        </div>
+      </fieldset>
     </BaseEditDialog>
 
     <ConfirmDialog
@@ -203,6 +217,7 @@
 </template>
 
 <script>
+import { edition } from '@/features/floorEditions';
 import floorApi from '@/api/floor';
 import uploadApi from '@/api/upload';
 import { appendApiErrorMessage } from '@/api/apiClient';
@@ -272,6 +287,8 @@ export default {
       imageProcessing: false,
       imageLoadRequestVersion: 0,
       floorDisplayHidden: false,
+      edition,
+      channel: 'latest',
       deleteFlg: null,
 
       visible: false,
@@ -339,6 +356,7 @@ export default {
   },
   methods: {
     openedDialog() {
+      this.channel = this.propsFloor?.ui_channel ?? 'latest';
       this.discardConfirmVisible = false;
       this.closeAfterDiscardConfirmation = false;
       if (this.propsFloor) {
@@ -366,6 +384,7 @@ export default {
         imageName: this.normalizeSnapshotText(this.imageName),
         hasSelectedImage: this.imageFile !== null || this.imageProcessing,
         floorDisplayHidden: Boolean(this.floorDisplayHidden),
+        channel: this.channel,
         deleteFlg: Boolean(this.deleteFlg),
       });
     },
@@ -500,6 +519,7 @@ export default {
           floor_display_hidden: this.floorDisplayHidden,
         };
 
+        if (this.edition) createData.ui_channel = this.channel;
         const createResponse = await floorApi.create(createData, {
           onUploadProgress: (progressEvent) => {
             this.progressAmount = Math.floor((progressEvent.loaded * 100) / progressEvent.total);
@@ -586,6 +606,10 @@ export default {
           image_name: imageNameForUpdate,
           floor_display_hidden: this.floorDisplayHidden,
         };
+        // Do not overwrite a concurrent channel change when saving an unrelated edit.
+        if (this.edition && !this.propsFloor?.delete_flg && this.channel !== (this.propsFloor?.ui_channel ?? 'latest')) {
+          updateData.ui_channel = this.channel;
+        }
         if (this.deleteFlg !== null) {
           updateData['delete_flg'] = this.deleteFlg;
         }
@@ -643,6 +667,7 @@ export default {
       this.clearImageSelection();
       this.imageName = null;
       this.floorDisplayHidden = false;
+      this.channel = 'latest';
       this.deleteFlg = null;
       this.initialFormSnapshot = null;
       this.discardConfirmVisible = false;
@@ -674,6 +699,34 @@ export default {
   }
 }
 
+.floor-version {
+  margin: 12px 8px 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+.floor-version legend {
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.floor-version__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+.floor-version__options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.floor-version__options input {
+  margin: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+}
 .floor-edit-section {
   margin-top: 12px;
   padding-top: 12px;

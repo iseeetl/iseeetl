@@ -1,6 +1,7 @@
 import { nextTick } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 
+import { edition, createEditionGuard } from './features/floorEditions.js';
 import managementRoutes from './routes/management.js';
 import publicRoutes from './routes/public.js';
 import { beginPlannedPageLeave } from './utils/plannedPageLeave.js';
@@ -99,6 +100,7 @@ export const createApplicationRouter = ({
     routes,
   });
 
+  if (edition) router.beforeEach(createEditionGuard(browserWindow, edition));
   router.beforeEach(createNavigationGuard({ auth, closeNavigationUi }));
   router.afterEach(
     createAfterNavigationHandler({

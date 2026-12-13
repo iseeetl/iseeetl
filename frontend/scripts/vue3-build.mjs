@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -39,6 +40,7 @@ export const buildFrontend = async ({
   mode,
   kind = 'local',
   releaseTag = null,
+  edition = null,
   releaseCommit = null,
   releaseId,
   outDir = path.join(frontendRoot, 'dist'),
@@ -69,6 +71,21 @@ export const buildFrontend = async ({
     ...(loadEnvironment ? { loadEnvironment } : {}),
   });
 
+  if (edition !== null) {
+    if (!/^[sl][1-9][0-9]{0,7}$/.test(edition)) fail('版番号が不正です');
+    if (mode === 'production') {
+      const expected = resolveBuildRequest({
+        '--mode': mode, '--edition': edition, '--release-tag': releaseTag, '--release-commit': releaseCommit,
+      });
+      if (kind !== 'release' || expected.releaseId !== releaseId) fail('リリース情報が不正です');
+      // Reserve a new directory. Vite must never empty an existing version.
+      await fs.mkdir(resolvedOutDir);
+    } else if (mode !== 'development' || releaseId !== 'edition-' + edition) {
+      fail('開発用の識別子が不正です');
+    }
+    config.base = '/__ui/' + edition + '/';
+    config.define.__ISEEETL_EDITION__ = JSON.stringify(edition);
+  }
   await build({ ...config, configFile: false, mode });
   await verifyPublicBuildOutput(resolvedOutDir);
   const html = await fs.readFile(path.join(resolvedOutDir, 'index.html'), 'utf8');
@@ -104,6 +121,18 @@ export const buildFrontend = async ({
     releaseId,
     createdAt: new Date().toISOString(),
   };
+  if (edition && mode === 'production') {
+    manifest.edition = edition;
+    manifest.sha256 = {};
+    for (const file of (await fs.readdir(resolvedOutDir, { recursive: true })).sort()) {
+      const absolute = path.join(resolvedOutDir, file);
+      const stat = await fs.lstat(absolute);
+      if (stat.isDirectory()) continue;
+      if (!stat.isFile()) fail('通常ファイルだけを収録できます');
+      manifest.sha256[file.split(path.sep).join('/')] = createHash('sha256')
+        .update(await fs.readFile(absolute)).digest('hex');
+    }
+  }
   await fs.writeFile(
     path.join(resolvedOutDir, 'vue3-build-manifest.json'),
     `${JSON.stringify(manifest, null, 2)}\n`
@@ -113,6 +142,7 @@ export const buildFrontend = async ({
 
 const main = async () => {
   const request = resolveBuildRequest(parseArguments(process.argv.slice(2)));
+  if (request.edition) request.outDir = path.join(frontendRoot, 'dist-editions', request.edition);
   const result = await buildFrontend(request);
   process.stdout.write(`${JSON.stringify(result)}\n`);
 };

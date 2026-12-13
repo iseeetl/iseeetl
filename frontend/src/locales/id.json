@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "Filter berdasarkan nama ruangan",
+  "floorVersion": {
+    "title": "Versi aplikasi",
+    "latest": "Versi terbaru",
+    "stable": "Versi stabil"
+  },
   "deviceSetup": {
     "title": "Layar utama dan notifikasi",
     "receive": "Terima balasan di ponsel",

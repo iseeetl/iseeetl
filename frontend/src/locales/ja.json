@@ -1,4 +1,10 @@
 {
+  "roomNameFilter": "ルーム名で絞り込み",
+  "floorVersion": {
+    "title": "バージョン管理",
+    "latest": "最新版",
+    "stable": "安定版"
+  },
   "deviceSetup": {
     "title": "ホーム画面に追加・通知設定",
     "receive": "返信をスマホで受け取る",
