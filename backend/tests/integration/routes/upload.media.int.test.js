@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
+const syntheticMail = require('../../_helpers/syntheticMail');
 const { createTestTempDir, removeDirSafe, trailingSlash } = require('../../_helpers/testRuntime');
 
 jest.mock('fluent-ffmpeg', () => {
@@ -34,7 +35,7 @@ jest.mock('fluent-ffmpeg', () => {
         }
         if (outputPath) {
           fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-          fs.writeFileSync(outputPath, '');
+          fs.writeFileSync(outputPath, 'mock media');
         }
         if (handlers.end) handlers.end();
         return api;
@@ -104,7 +105,7 @@ const VALID_PNG = Buffer.from(
 const createTimelineContext = async (prefix) => {
   const owner = await User.create({
     username: `${prefix}Owner`,
-    mail: `${prefix}-${Date.now()}@example.com`,
+    mail: syntheticMail(`${prefix}-${Date.now()}`),
     lang: 'ja',
     role: 'Editor',
   });
@@ -143,7 +144,7 @@ describe('メディアのアップロードAPI', () => {
   test('プロフィール画像を再エンコードし、サーバが決めた拡張子で保存する', async () => {
     const user = await User.create({
       username: 'Uploader',
-      mail: `uploader-${Date.now()}@example.com`,
+      mail: syntheticMail(`uploader-${Date.now()}`),
       lang: 'ja',
     });
 
@@ -166,7 +167,7 @@ describe('メディアのアップロードAPI', () => {
   test('画像のMIMEタイプを装ったHTMLのプロフィール画像を拒否する', async () => {
     const user = await User.create({
       username: 'HtmlUploader',
-      mail: `html-${Date.now()}@example.com`,
+      mail: syntheticMail(`html-${Date.now()}`),
       lang: 'ja',
     });
 
@@ -187,7 +188,7 @@ describe('メディアのアップロードAPI', () => {
   test('許可されていないMIMEタイプのプロフィール画像を拒否する', async () => {
     const user = await User.create({
       username: 'BadUploader',
-      mail: `bad-${Date.now()}@example.com`,
+      mail: syntheticMail(`bad-${Date.now()}`),
       lang: 'ja',
     });
 
@@ -206,7 +207,7 @@ describe('メディアのアップロードAPI', () => {
   test.each(['フロア編集者', 'フロアメンバー'])('%sは有効なファイルをフロア画像としてアップロードできる', async (actorRole) => {
     const owner = await User.create({
       username: 'FloorOwner',
-      mail: `floor-owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`floor-owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -219,7 +220,7 @@ describe('メディアのアップロードAPI', () => {
 
     let actor = owner;
     if (actorRole === 'フロアメンバー') {
-      actor = await User.create({ username: 'FloorImageMember', mail: 'floor-image-member@example.test', lang: 'ja', role: 'Author' });
+      actor = await User.create({ username: 'FloorImageMember', mail: syntheticMail('floor-image-member'), lang: 'ja', role: 'Author' });
       await FloorMember.create({ floor: floor._id, user: actor._id });
     }
 
@@ -240,7 +241,7 @@ describe('メディアのアップロードAPI', () => {
 
   test.each(['floor', 'room'])('キック記録のあるフロアメンバーは%s画像を保存できない', async (scope) => {
     const { owner, floor, room } = await createTimelineContext(`Kicked-${scope}`);
-    const member = await User.create({ username: 'KickedMember', mail: 'kicked-member@example.test', lang: 'ja', role: 'Author' });
+    const member = await User.create({ username: 'KickedMember', mail: syntheticMail('kicked-member'), lang: 'ja', role: 'Author' });
     await FloorMember.create({ floor: floor._id, user: member._id });
     await KickedUser.create({ floor: floor._id, room: room._id, user: member._id, kicked_by: owner._id });
     const res = await postTargetedUpload(app, `/upload/${scope}/image`, floor._id, scope === 'room' ? room._id : null)
@@ -256,13 +257,13 @@ describe('メディアのアップロードAPI', () => {
   test('フロアの更新権限がないユーザの画像を保存せず拒否する', async () => {
     const owner = await User.create({
       username: 'FloorAuthOwner',
-      mail: `floor-auth-owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`floor-auth-owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
     const outsider = await User.create({
       username: 'FloorAuthOutsider',
-      mail: `floor-auth-outsider-${Date.now()}@example.com`,
+      mail: syntheticMail(`floor-auth-outsider-${Date.now()}`),
       lang: 'ja',
       role: 'Author',
     });
@@ -290,7 +291,7 @@ describe('メディアのアップロードAPI', () => {
   test('有効なファイルをルーム画像としてアップロードできる', async () => {
     const owner = await User.create({
       username: 'RoomOwner',
-      mail: `room-owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`room-owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -327,13 +328,13 @@ describe('メディアのアップロードAPI', () => {
   test('フロアメンバーはルーム画像をアップロードできる', async () => {
     const owner = await User.create({
       username: 'RoomMemberOwner',
-      mail: `room-member-owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`room-member-owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
     const member = await User.create({
       username: 'RoomFloorMember',
-      mail: `room-floor-member-${Date.now()}@example.com`,
+      mail: syntheticMail(`room-floor-member-${Date.now()}`),
       lang: 'ja',
       role: 'Author',
     });
@@ -370,13 +371,13 @@ describe('メディアのアップロードAPI', () => {
   test('フロアへの権限がないユーザのルーム画像を保存せず拒否する', async () => {
     const owner = await User.create({
       username: 'RoomAuthOwner',
-      mail: `room-auth-owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`room-auth-owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
     const outsider = await User.create({
       username: 'RoomAuthOutsider',
-      mail: `room-auth-outsider-${Date.now()}@example.com`,
+      mail: syntheticMail(`room-auth-outsider-${Date.now()}`),
       lang: 'ja',
       role: 'Author',
     });
@@ -412,7 +413,7 @@ describe('メディアのアップロードAPI', () => {
   test('フロアが不正なら画像のアップロードを取り消す', async () => {
     const user = await User.create({
       username: 'FloorUploader',
-      mail: `floor-${Date.now()}@example.com`,
+      mail: syntheticMail(`floor-${Date.now()}`),
       lang: 'ja',
     });
 
@@ -436,7 +437,7 @@ describe('メディアのアップロードAPI', () => {
   test('タイムラインの画像を再エンコードし、本体とサムネイルを保存する', async () => {
     const owner = await User.create({
       username: 'TimelineImageOwner',
-      mail: `timeline-image-${Date.now()}@example.com`,
+      mail: syntheticMail(`timeline-image-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -472,13 +473,13 @@ describe('メディアのアップロードAPI', () => {
   test('権限がなければタイムライン画像のアップロードを取り消す', async () => {
     const owner = await User.create({
       username: 'Owner',
-      mail: `owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
     const outsider = await User.create({
       username: 'Outsider',
-      mail: `outsider-${Date.now()}@example.com`,
+      mail: syntheticMail(`outsider-${Date.now()}`),
       lang: 'ja',
       role: 'Author',
     });
@@ -514,7 +515,7 @@ describe('メディアのアップロードAPI', () => {
   test('プロフィール画像が容量上限を超えた場合はFILE_TOO_LARGEを返す', async () => {
     const user = await User.create({
       username: 'BigUploader',
-      mail: `big-${Date.now()}@example.com`,
+      mail: syntheticMail(`big-${Date.now()}`),
       lang: 'ja',
     });
 
@@ -538,13 +539,13 @@ describe('メディアのアップロードAPI', () => {
   test('不正な音声ファイルを解析する前にアップロード権限を確認する', async () => {
     const owner = await User.create({
       username: 'AudioOwner',
-      mail: `audio-owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`audio-owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
     const outsider = await User.create({
       username: 'AudioOutsider',
-      mail: `audio-outsider-${Date.now()}@example.com`,
+      mail: syntheticMail(`audio-outsider-${Date.now()}`),
       lang: 'ja',
       role: 'Author',
     });
@@ -605,7 +606,7 @@ describe('メディアのアップロードAPI', () => {
   test('MP3音声をアップロードできる', async () => {
     const owner = await User.create({
       username: 'AudioOwnerOk',
-      mail: `audio-owner-ok-${Date.now()}@example.com`,
+      mail: syntheticMail(`audio-owner-ok-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -639,7 +640,7 @@ describe('メディアのアップロードAPI', () => {
   test('必要な場合はアップロード音声をMP3へ変換する', async () => {
     const owner = await User.create({
       username: 'AudioOwnerConvert',
-      mail: `audio-owner-convert-${Date.now()}@example.com`,
+      mail: syntheticMail(`audio-owner-convert-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -676,7 +677,7 @@ describe('メディアのアップロードAPI', () => {
 
     const owner = await User.create({
       username: 'AudioOwnerFail',
-      mail: `audio-owner-fail-${Date.now()}@example.com`,
+      mail: syntheticMail(`audio-owner-fail-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -709,7 +710,7 @@ describe('メディアのアップロードAPI', () => {
   test('有効な動画ファイルをアップロードできる', async () => {
     const owner = await User.create({
       username: 'VideoOwnerOk',
-      mail: `video-owner-ok-${Date.now()}@example.com`,
+      mail: syntheticMail(`video-owner-ok-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -744,7 +745,7 @@ describe('メディアのアップロードAPI', () => {
   test('動画の字幕ファイルを受け付ける', async () => {
     const owner = await User.create({
       username: 'VideoOwnerSubtitle',
-      mail: `video-owner-subtitle-${Date.now()}@example.com`,
+      mail: syntheticMail(`video-owner-subtitle-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -787,7 +788,7 @@ describe('メディアのアップロードAPI', () => {
   test('不正な字幕ファイルを無視する', async () => {
     const owner = await User.create({
       username: 'VideoOwnerInvalidSub',
-      mail: `video-owner-invalid-sub-${Date.now()}@example.com`,
+      mail: syntheticMail(`video-owner-invalid-sub-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -822,7 +823,7 @@ describe('メディアのアップロードAPI', () => {
   test('動画ファイルがなければアップロードを拒否する', async () => {
     const owner = await User.create({
       username: 'VideoOwnerMissing',
-      mail: `video-owner-missing-${Date.now()}@example.com`,
+      mail: syntheticMail(`video-owner-missing-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -849,7 +850,7 @@ describe('メディアのアップロードAPI', () => {
   test('動画の拡張子が不正ならアップロードを拒否する', async () => {
     const owner = await User.create({
       username: 'VideoOwner',
-      mail: `video-owner-${Date.now()}@example.com`,
+      mail: syntheticMail(`video-owner-${Date.now()}`),
       lang: 'ja',
       role: 'Editor',
     });
@@ -974,7 +975,7 @@ describe('メディアのアップロードAPI', () => {
   test('アップロードはmultipartの解析前に認可し、余分な対象指定のクエリを拒否する', async () => {
     const { floor, room, token } = await createTimelineContext('resource-access');
     await Room.updateOne({ _id: room._id }, { member_only: true });
-    const outsider = await User.create({ username: 'UploadOutsider', mail: 'upload-outsider@example.com', lang: 'ja' });
+    const outsider = await User.create({ username: 'UploadOutsider', mail: syntheticMail('upload-outsider'), lang: 'ja' });
     const endpoint = `/api/rooms/${room._id}/timeline/uploads/image`;
     const denied = await request(app).post(endpoint).set('Authorization', `Bearer ${buildToken(outsider)}`)
       .attach('image_file', VALID_PNG, { filename: 'image.png', contentType: 'image/png' });

@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const { promisify } = require('util');
 const ffmpeg = require('fluent-ffmpeg');
@@ -44,9 +45,9 @@ const createVideoThumbnail = async (videoFile) => {
   const target = resolveVideoThumbnailTarget(videoFile);
   const filters = buildVideoFilters(await readRotation(videoFile.path));
 
-  await new Promise((resolve, reject) => {
+  const render = (seconds) => new Promise((resolve, reject) => {
     ffmpeg(videoFile.path)
-      .seekInput(1)
+      .seekInput(seconds)
       .outputOptions(['-vframes', '1', '-vf', filters, '-sws_flags', 'lanczos'])
       .output(target.path)
       .on('end', resolve)
@@ -54,7 +55,18 @@ const createVideoThumbnail = async (videoFile) => {
       .run();
   });
 
-  return target;
+  // 短い動画では、FFmpegが正常終了しても1秒地点の画像がない場合だけ先頭から再試行する。
+  for (const seconds of [1, 0]) {
+    await render(seconds);
+    try {
+      const image = await fs.promises.lstat(target.path);
+      if (!image.isFile()) throw new AppError({ code: 'INVALID_PARAMS' });
+      if (image.size > 0) return target;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  throw new AppError({ code: 'INVALID_PARAMS' });
 };
 
 module.exports = {

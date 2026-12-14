@@ -68,6 +68,8 @@ const createMountOptions = (overrides = {}) => ({
   },
 });
 
+const floorId = 'a'.repeat(24);
+const roomId = 'b'.repeat(24);
 const demoMail = ['demo', 'example.invalid'].join('@');
 const sample = crypto.randomUUID().slice(0, 12);
 
@@ -304,7 +306,7 @@ describe('ログイン画面', () => {
     window.OneSignalDeferred = {
       push: (callback) => callback(window.OneSignal),
     };
-    const router = createRouter({ route: { params: { floor_id: 'f1', room_id: 'r1' }, query: {} } });
+    const router = createRouter({ route: { params: { floor_id: floorId, room_id: roomId }, query: {} } });
     router.push = (route) => pushCalls.push(route);
     const wrapper = shallowMount(
       Login,
@@ -335,7 +337,7 @@ describe('ログイン画面', () => {
     ]);
     expect(oneSignalLoginCalls).to.deep.equal([]);
     expect(dispatchCalls.some((call) => call.type === 'doEnsureOneSignalIdentity')).to.equal(true);
-    expect(pushCalls[0]).to.deep.equal({ path: '/floor/f1/room/r1' });
+    expect(pushCalls[0]).to.deep.equal({ path: `/floor/${floorId}/room/${roomId}` });
   });
 
   it('push_enabled が無くても eye_friendly_mode をログインユーザ状態へ反映する', async () => {
@@ -426,8 +428,8 @@ describe('ログイン画面', () => {
     const pushCalls = [];
     const router = createRouter({
       route: {
-        params: { floor_id: 'pf', room_id: 'pr' },
-        query: { floor_id: 'qf', room_id: 'qr' },
+        params: { floor_id: floorId, room_id: roomId },
+        query: { floor_id: roomId, room_id: floorId },
       },
     });
     router.push = (route) => pushCalls.push(route);
@@ -435,7 +437,7 @@ describe('ログイン画面', () => {
 
     wrapper.vm.redirectAfterLogin();
 
-    expect(pushCalls[0]).to.deep.equal({ path: '/floor/pf/room/pr' });
+    expect(pushCalls[0]).to.deep.equal({ path: `/floor/${floorId}/room/${roomId}` });
   });
 
   it('consumeOauthHashIfAny は line ハッシュを解析して afterLogin を呼ぶ', () => {
@@ -532,7 +534,7 @@ describe('ログイン画面', () => {
 
   it('afterLogin はクエリの floor_id/room_id を使ってタイムラインへ遷移する', () => {
     const pushCalls = [];
-    const router = createRouter({ route: { params: {}, query: { floor_id: 'qf', room_id: 'qr' } } });
+    const router = createRouter({ route: { params: {}, query: { floor_id: floorId, room_id: roomId } } });
     router.push = (route) => pushCalls.push(route);
     const wrapper = shallowMount(
       Login,
@@ -549,6 +551,6 @@ describe('ログイン画面', () => {
       token: 'token',
     });
 
-    expect(pushCalls[0]).to.deep.equal({ path: '/floor/qf/room/qr' });
+    expect(pushCalls[0]).to.deep.equal({ path: `/floor/${floorId}/room/${roomId}` });
   });
 });

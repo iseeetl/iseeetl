@@ -79,6 +79,7 @@
 <script>
 import { shallowReactive } from 'vue';
 import { activityNavigationMethods } from '@/features/timeline/activityNavigation';
+import { beginHistoryNavigation, historyCursor, loadHistoryThrough, mergeTimelinePage, updateActivityPost } from '@/features/timeline/history';
 import { getEmptyTimelineMessage, refreshTimelineEmptyState, markTimelineHasPosts } from '@/features/timeline/emptyState';
 import chatApi from '@/api/chat';
 import ActionDisplayDialog from '@/components/timeline/dialogs/ActionDisplayDialog.vue';
@@ -869,10 +870,7 @@ export default {
     getNextPosts(index = this.ui.currentTabIndex) {
       const arr = this.timeline.filters[index]?.posts || [];
       if (!arr.length) return;
-      const normal = arr.filter((p) => !p.replyNotification && !p.reactionNotification && !p.isFocusPost);
-      if (!normal.length) return;
-      const oldest = normal[normal.length - 1];
-      this.fetchTimelinePosts(index, { from: oldest.created_at, position: 'tail' });
+      return this.fetchTimelinePosts(index, { from: historyCursor(arr), position: 'tail' });
     },
 
     initialFetchAllColumns() {
@@ -1042,22 +1040,24 @@ export default {
       if (!Number.isInteger(columnIndex) || !this.timeline.filters[columnIndex] || !post?.origin_id) return;
 
       const sourceFilter = this.timeline.filters[columnIndex];
-      const sourcePosts = Array.isArray(sourceFilter.posts) ? sourceFilter.posts : [];
-      const originExists = sourcePosts.some(({ _id }) => _id === post.origin_id);
-      if (!originExists) {
-        const from = sourcePosts.length ? sourcePosts[sourcePosts.length - 1].created_at : null;
-        try {
-          await this.fetchTimelinePosts(columnIndex, {
-            from,
-            to: post.created_at,
-            position: 'tail',
+      const current = beginHistoryNavigation(this);
+      const active = () => current() && this.timeline.filters[columnIndex] === sourceFilter;
+      try {
+        const result = await loadHistoryThrough(this, columnIndex, post.origin_id, post.created_at, active);
+        if (!result || !active()) return;
+        if (result === 'distant') {
+          const { data } = await chatApi.fetchDetail({
+            room_id: this.$store.getters.roomId, post_id: post.origin_id, isGuest: !this.$store.getters.userIsLogin,
           });
-        } catch {
-          return;
+          if (!active() || data?._id !== post.origin_id || !this.matchesAny(data, sourceFilter.conditions)) return;
+          updateActivityPost(sourceFilter.posts, data);
         }
+      } catch {
+        return;
       }
 
       await this.$nextTick();
+      if (!active()) return;
       const columnRoot = document.getElementById(`timeline-inner-${columnIndex}`);
       const timelineContent = columnRoot?.querySelector('.timeline-content');
       if (!timelineContent) return;
@@ -1267,51 +1267,46 @@ export default {
     async fetchTimelinePosts(index, { from = null, to = null, position = 'tail' } = {}) {
       const tl = this.timeline.filters[index];
       if (!tl) return;
-      if (tl._sending || tl._noMore) return;
+      if (tl._sending || tl._noMore) return false;
       const lifecycleGeneration = this.captureTimelineLifecycle();
-      tl._sending = true;
+      const roomId = this.$store.getters.roomId;
+      const active = () => this.canApplyTimelineRequest(lifecycleGeneration) &&
+        roomId === this.$store.getters.roomId && this.timeline.filters.includes(tl);
       tl._noMore = false;
       try {
         const body = {
           floor_id: this.$store.getters.floorId,
-          room_id: this.$store.getters.roomId,
+          room_id: roomId,
           globalServerQuery: toServerQuery(this.ui.queryFilters.globalConditions),
           serverQuery: toServerQuery(tl.conditions),
           from,
           to,
         };
-        const { data } = await chatApi.fetchPosts({
+        tl._sending = chatApi.fetchPosts({
           ...body,
           isGuest: !this.$store.getters.userIsLogin,
         });
-        if (!this.canApplyTimelineRequest(lifecycleGeneration)) return;
+        const { data } = await tl._sending;
+        if (!active()) return false;
         tl._loaded = true;
         const list = Array.isArray(data) ? data : data?.posts || [];
-        if (!list.length) {
-          tl._noMore = true;
-          return;
-        }
-        this.ensurePostsArray(index);
-        const arr = this.timeline.filters[index].posts;
-        list.forEach((post) => {
-          const exists = arr.findIndex((p) => p._id === post._id);
-          if (exists === -1) {
-            position === 'head' ? arr.unshift(post) : arr.push(post);
-          } else {
-            arr[exists] = post;
-          }
-        });
+        if (!list.length && !to) tl._noMore = true;
+        if (!Array.isArray(tl.posts)) tl.posts = [];
+        mergeTimelinePage(tl.posts, list, position);
+        return list;
       } catch (e) {
-        if (this.shouldIgnoreTimelineRequestError(e, lifecycleGeneration)) return;
+        if (!active() || this.shouldIgnoreTimelineRequestError(e, lifecycleGeneration)) return false;
         tl._loaded = false;
         const message = appendApiErrorMessage(this.$t('投稿の取得に失敗しました'), e, { translate: this.$t });
         this.setSnackbar(message, 'alert');
+        return false;
       } finally {
         if (this.isTimelineLifecycleCurrent(lifecycleGeneration)) {
           delete tl._sending;
-          if (this.canApplyTimelineRequest(lifecycleGeneration)) {
+          if (active()) {
             this.$nextTick(() => {
-              this.reevaluateAutoLoad(index);
+              if (!active()) return;
+              this.reevaluateAutoLoad(this.timeline.filters.indexOf(tl));
               this.queueUpdateAnimationObserver();
             });
           }
