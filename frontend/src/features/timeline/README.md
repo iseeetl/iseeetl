@@ -15,3 +15,5 @@
 通知履歴・購読・既読は[Activity UI](../../components/timeline/activity/README.md)、仕様は[通知仕様](../../../../docs/spec/backend/activity-notifications.md)を参照してください。
 
 `activityNavigation.js` の `canShowActivityInColumn` は更新対象を現在のタブで表示できるか判定し、条件に合う場合はそのタブで、合わない場合のみ条件なしタイムラインでスクロールする。未読込なら既存の取得処理で補う。表示順・保存設定・フォーカス・動きを減らす設定を維持する。通知設定と移行は[通知仕様](../../../../docs/spec/backend/activity-notifications.md)を参照。
+
+`history.js` は通知履歴と返信・リアクションの通知カードから古い投稿へ移動するとき、選択先の列で未取得の範囲を最大2ページ（各200件）まで読み込む。それより古い移動先は個別に表示し、通常の追加読込は連続して取得した最後の投稿から再開する。回帰試験は frontend で `npm run test:unit -- run tests/unit/views/Timeline.history.spec.js`。

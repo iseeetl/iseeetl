@@ -14,6 +14,8 @@ const reportOperation = (context, token, operation) => {
 const reloadFilter = (context, index) => {
   context.timeline.filters[index] = { ...context.timeline.filters[index], posts: [] };
   delete context.timeline.filters[index]._noMore;
+  delete context.timeline.filters[index]._sending;
+  delete context.timeline.filters[index]._loaded;
   context.fetchTimelinePosts(index, { position: 'tail' });
 };
 

@@ -169,6 +169,7 @@ import LineLoginButton from '@/components/login/LineLoginButton.vue';
 import UiButton from '@/components/ui/UiButton.vue';
 import UiField from '@/components/ui/UiField.vue';
 import UiIcon from '@/components/ui/UiIcon.vue';
+import { consumeNotification, prepareLineNotification } from '@/features/notificationReturn';
 import { isFloorId } from '@/features/floor/recentFloors';
 import { buildRoomContextQuery, resolveRoomContextIds } from '@/utils/routeRoomContext';
 
@@ -274,6 +275,7 @@ export default {
     // Same-tab LINE login replaces the fragment. Keep it in this tab only,
     // never in the provider URL, and consume it only for the matching return.
     rememberLineInvite() {
+      prepareLineNotification(this.$route);
       try {
         sessionStorage.removeItem(lineInviteKey);
         const hash = this.$route.hash;
@@ -296,15 +298,21 @@ export default {
     },
     redirectAfterLogin(lineReturn = false) {
       const invite = invitePattern.exec(this.$route.hash || '') || (lineReturn && this.consumeLineInvite());
+      const notification = consumeNotification(this.$route, this.$store?.getters?.userId, lineReturn);
       if (invite) {
         const [, floor_id, room_id, token] = invite;
         this.$router.replace({ name: 'PrivateRoomInvite', params: { floor_id, room_id }, hash: '#' + token });
         return;
       }
+      if (notification) {
+        this.$router.replace(notification);
+        return;
+      }
       const { floorId, roomId } = resolveRoomContextIds(this.$route, { source: 'both', trim: true });
-      if (floorId && roomId) {
+      const floorValid = isFloorId(floorId) && !Array.isArray(this.$route.query?.floor_id);
+      if (floorValid && isFloorId(roomId) && !Array.isArray(this.$route.query?.room_id)) {
         this.$router.push({ path: `/floor/${floorId}/room/${roomId}` });
-      } else if (isFloorId(floorId) && !Array.isArray(this.$route.query?.floor_id)) {
+      } else if (floorValid && !roomId) {
         this.$router.push({ name: 'Room', params: { floor_id: floorId } });
       } else this.$router.push({ name: 'Floor' });
     },

@@ -173,6 +173,13 @@ export const createStoreAdapters = (applicationStore) => ({
     setInert: (active) => applicationStore.dispatch('doSetInertAppContainer', active),
     loadState: () => applicationStore.dispatch('doLoadState'),
     isLoggedIn: () => applicationStore.getters.userIsLogin,
+    userId: () => applicationStore.getters.userId,
+    onSessionExpired: notify => applicationStore.subscribeAction?.({
+      after({ type, payload }) {
+        if (type === 'doLogout' && payload?.authSnapshot?.subjectType === 'user' &&
+            !applicationStore.getters.userIsLogin) notify(payload.authSnapshot.subjectId);
+      },
+    }),
     userRole: () => applicationStore.getters.userRole,
     logout: () => applicationStore.dispatch('doLogout'),
   },

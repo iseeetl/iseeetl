@@ -231,14 +231,23 @@ async function run(root, mongo) {
     }
     assert.equal((await fetch(origin + '/__ui/l2/web-app-manifest.js')).status, 200);
     assert.equal((await fetch(origin + '/__ui/l2/vue3-build-manifest.json')).status, 404);
+    env.ACTIVITY_NOTIFICATIONS_ENABLED = 'true';
+    await start(current);
+    await require('./continuity').checkContinuity(browser, origin, owner, process.argv[3] ? 'latest' : 'stable');
     await fs.writeFile(path.join(ui, 'channel-map.json'), '{}');
     const unavailable = await fetch(origin + '/floor/' + floor.id);
     assert.equal(unavailable.status, 503);
     console.log('PASS rollback, retained data, renewed upgrade');
   } finally {
-    await browser?.close();
-    await stop();
-    await mongoose.disconnect();
+    try {
+      if (browser) {
+        try {
+          await Promise.all(browser.contexts().map(context => context.close()));
+        } finally { await browser.close(); }
+      }
+    } finally {
+      try { await stop(); } finally { await mongoose.disconnect(); }
+    }
   }
 }
 

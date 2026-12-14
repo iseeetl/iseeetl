@@ -1,4 +1,7 @@
 import { getEffectiveShowRange } from './queryFilters';
+import { beginHistoryNavigation, loadHistoryThrough, updateActivityPost } from './history';
+
+export { updateActivityPost };
 
 // Explicit activity navigation reveals only the selected item. Stored filters stay unchanged.
 export const activityItem = (root, target, parent = false) => {
@@ -6,15 +9,6 @@ export const activityItem = (root, target, parent = false) => {
   const id = parent ? target.postId : target.supplementId || target.replyId || target.postId;
   const item = [...root.querySelectorAll('[data-timeline-item-id]')].find(node => node.dataset.timelineItemId === id);
   return !parent && target.media ? item?.querySelector(`[data-alt-kind="${target.media}"]`) : item;
-};
-
-export const updateActivityPost = (posts, post) => {
-  const index = posts.findIndex(item => item._id === post._id && !item.origin_id);
-  if (index >= 0) posts.splice(index, 1, post);
-  else {
-    const before = posts.findIndex(item => new Date(item.created_at) < new Date(post.created_at));
-    posts.splice(before < 0 ? posts.length : before, 0, post);
-  }
 };
 
 // Check the exact updated item, not just another matching reply in its conversation.
@@ -53,8 +47,7 @@ export const activityNavigationMethods = {
   },
   async navigateToActivity(value, label, current = () => true) {
     if (!value?.available || !value.post?._id || !value.target?.postId || this.isArMode) return false;
-    const roomId = this.$store.getters.roomId;
-    const live = () => current() && roomId === this.$store.getters.roomId;
+    const live = beginHistoryNavigation(this, current);
     // Push links can arrive before the initial timeline is mounted.
     for (let i = 0; i < 80 && (!this.timelineResourcesReady || !this.infra.isSocketConnect); i++) {
       if (!live()) return false;
@@ -62,29 +55,25 @@ export const activityNavigationMethods = {
     }
     if (!live() || !this.timelineResourcesReady || !this.infra.isSocketConnect) return false;
     const filters = this.timeline.filters;
-    const loaded = index => filters[index]?.posts?.some(post => post._id === value.post._id && !post.origin_id);
     // Prefer the selected tab even when the target needs older history to be loaded.
     const selected = this.ui.currentTabIndex;
     const index = canShowActivityInColumn(this, value, selected) ? selected : filters.findIndex(filter => filter.conditions === null);
     if (index < 0) return false;
     const filter = filters[index];
     if (!filter) return false;
-    if (!loaded(index)) {
-      const posts = (filter.posts || []).filter(post => !post.origin_id);
-      const last = posts[posts.length - 1];
-      // Same history-loading path as the existing notification cards.
-      if (last && new Date(value.post.created_at) < new Date(last.created_at)) {
-        await this.fetchTimelinePosts(index, { from: last.created_at, to: value.post.created_at, position: 'tail' });
-      }
-    }
-    if (!live() || filters !== this.timeline.filters || filter !== filters[index]) return false;
+    const active = () => live() && filters === this.timeline.filters && filter === filters[index];
+    if (!await loadHistoryThrough(this, index, value.post._id, value.post.created_at, active) || !active()) return false;
     this.clearActivityLocation();
     this.ensurePostsArray(index);
     updateActivityPost(filter.posts, value.post);
-    this.activityNavigation.target = { ...value.target, columnIndex: index };
+    const target = { ...value.target, columnIndex: index };
+    this.activityNavigation.target = target;
     this.ui.currentTabIndex = index;
     await this.$nextTick();
-    if (!live()) { this.clearActivityLocation(); return false; }
+    if (!active()) {
+      if (this.activityNavigation.target === target) this.clearActivityLocation();
+      return false;
+    }
     this.ensureSmartphoneTabVisible?.(index, !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     const shown = this.focusActivityLocation(false, label);
     if (!shown) this.clearActivityLocation();

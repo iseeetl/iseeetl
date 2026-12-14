@@ -6,7 +6,10 @@ const unlinkMock = jest.fn(() => Promise.resolve());
 
 jest.mock('fs', () => {
   return {
-    promises: { unlink: jest.fn(() => Promise.resolve()) },
+    promises: {
+      unlink: jest.fn(() => Promise.resolve()),
+      lstat: jest.fn(async () => ({ isFile: () => true, size: 100 })),
+    },
     unlink: jest.fn(),
   };
 });
@@ -328,6 +331,8 @@ describe('uploadのサービス', () => {
       });
 
       const destDir = path.dirname(video.path);
+      expect(ffmpeg).toHaveBeenCalledTimes(1);
+      expect(fs.promises.lstat).toHaveBeenCalledWith(path.join(destDir, 'movie.png'));
       expect(ffmpeg.__lastInstance.seekInput).toHaveBeenCalledWith(1);
       expect(ffmpeg.__lastInstance.outputOptions).toHaveBeenCalledWith(
         expect.arrayContaining(['-vframes', '1', '-vf', expect.any(String), '-sws_flags', 'lanczos'])
@@ -338,6 +343,73 @@ describe('uploadのサービス', () => {
       expect(ffmpeg.__lastInstance.output).toHaveBeenCalledWith(path.join(destDir, 'movie.png'));
 
       expect(fs.promises.unlink).not.toHaveBeenCalled();
+    });
+
+    describe('短い動画のサムネイル', () => {
+      const empty = { size: 0, isFile: () => true };
+      const upload = () => uploadService.uploadTimelineVideo(
+        { room_id: 'r1' },
+        { video_file: [makeFile('/dest', 'short.mp4')], video_subtitle_file: [makeFile('/dest', 'short.vtt')] },
+        { user_id: 'u1', user_role: 'member' }
+      );
+      const finishFrame = async (seconds, event = 'end') => {
+        await new Promise(resolve => setImmediate(resolve));
+        expect(ffmpeg.__lastInstance.seekInput).toHaveBeenCalledWith(seconds);
+        ffmpeg.__lastInstance._handlers[event]();
+      };
+      const checkCleanup = () => {
+        for (const name of ['short.mp4', 'short.png', 'short.vtt']) {
+          expect(fs.promises.unlink).toHaveBeenCalledWith(path.join('/dest', name));
+        }
+      };
+
+      beforeEach(() => {
+        authorizeRoomAccess.mockResolvedValue();
+      });
+
+      test.each(['未生成', '空'])('1秒地点の出力が%sなら先頭で再試行する', async (state) => {
+        if (state === '未生成') fs.promises.lstat.mockRejectedValueOnce(Object.assign(new Error(), { code: 'ENOENT' }));
+        else fs.promises.lstat.mockResolvedValueOnce(empty);
+
+        const pending = upload();
+        await finishFrame(1);
+        await finishFrame(0);
+        await expect(pending).resolves.toEqual({
+          video_name: 'short.mp4', video_thumbnail_name: 'short.png', video_subtitle_name: 'short.vtt',
+        });
+        expect(ffmpeg).toHaveBeenCalledTimes(2);
+        expect(fs.promises.unlink).not.toHaveBeenCalled();
+      });
+
+      test.each(['end', 'error'])('先頭でも画像が得られなければ原本・画像・字幕を片付ける (%s)', async (event) => {
+        fs.promises.lstat.mockResolvedValueOnce(empty);
+        if (event === 'end') fs.promises.lstat.mockResolvedValueOnce(empty);
+        const pending = upload();
+        await finishFrame(1);
+        await finishFrame(0, event);
+        await expect(pending).rejects.toHaveProperty('status', 400);
+        expect(ffmpeg).toHaveBeenCalledTimes(2);
+        checkCleanup();
+      });
+
+      test('通常ファイル以外は再試行せず拒否する', async () => {
+        fs.promises.lstat.mockResolvedValueOnce({ isFile: () => false, size: 100 });
+        const pending = upload();
+        await finishFrame(1);
+        await expect(pending).rejects.toHaveProperty('status', 400);
+        expect(ffmpeg).toHaveBeenCalledTimes(1);
+        checkCleanup();
+      });
+
+      test('ファイルの検査に失敗した場合は再試行せず後始末する', async () => {
+        const error = Object.assign(new Error(), { code: 'EACCES' });
+        fs.promises.lstat.mockRejectedValueOnce(error);
+        const pending = upload();
+        await finishFrame(1);
+        await expect(pending).rejects.toBe(error);
+        expect(ffmpeg).toHaveBeenCalledTimes(1);
+        checkCleanup();
+      });
     });
 
     test('字幕あり → そのままファイル名を返す', async () => {
