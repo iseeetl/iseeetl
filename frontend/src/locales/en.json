@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Filter by room name",
   "floorVersion": {
-    "title": "App version",
+    "title": "Interface updates",
     "latest": "Latest",
-    "stable": "Stable"
+    "stable": "Stable",
+    "latestOption": "Latest (use new features as soon as they’re available)",
+    "stableOption": "Stable (keep using familiar controls for longer)"
   },
   "deviceSetup": {
     "title": "Home screen & notifications",

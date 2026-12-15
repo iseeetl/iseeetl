@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Nach Raumname filtern",
   "floorVersion": {
-    "title": "App-Version",
+    "title": "Aktualisierung der Benutzeroberfläche",
     "latest": "Neueste Version",
-    "stable": "Stabile Version"
+    "stable": "Stabile Version",
+    "latestOption": "Neueste Version (neue Funktionen sofort nutzen)",
+    "stableOption": "Stabile Version (die gewohnte Bedienung länger beibehalten)"
   },
   "deviceSetup": {
     "title": "Startbildschirm und Benachrichtigungen",

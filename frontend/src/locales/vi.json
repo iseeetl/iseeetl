@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Lọc theo tên phòng",
   "floorVersion": {
-    "title": "Phiên bản ứng dụng",
+    "title": "Cập nhật giao diện",
     "latest": "Bản mới nhất",
-    "stable": "Bản ổn định"
+    "stable": "Bản ổn định",
+    "latestOption": "Bản mới nhất (sử dụng ngay các tính năng mới)",
+    "stableOption": "Bản ổn định (tiếp tục thao tác theo cách quen thuộc lâu hơn)"
   },
   "deviceSetup": {
     "title": "Màn hình chính và thông báo",

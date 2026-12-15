@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "按房间名称筛选",
   "floorVersion": {
-    "title": "版本管理",
+    "title": "界面更新方式",
     "latest": "最新版",
-    "stable": "稳定版"
+    "stable": "稳定版",
+    "latestOption": "最新版（可立即使用新功能）",
+    "stableOption": "稳定版（可长期使用熟悉的操作方式）"
   },
   "deviceSetup": {
     "title": "主屏幕与通知",

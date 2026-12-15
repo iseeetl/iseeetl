@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "룸 이름으로 필터링",
   "floorVersion": {
-    "title": "버전 관리",
+    "title": "화면 업데이트 방식",
     "latest": "최신 버전",
-    "stable": "안정 버전"
+    "stable": "안정 버전",
+    "latestOption": "최신 버전(새 기능을 바로 사용할 수 있습니다)",
+    "stableOption": "안정 버전(익숙한 조작 방식을 오래 사용할 수 있습니다)"
   },
   "deviceSetup": {
     "title": "홈 화면 및 알림",

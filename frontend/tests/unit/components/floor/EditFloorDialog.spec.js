@@ -1,6 +1,7 @@
 import { expect, vi } from 'vitest';
 import { shallowMount } from '../../helpers/testUtils';
 import floorApi from '@/api/floor';
+import { createApplicationI18n } from '@/i18n';
 import uploadApi from '@/api/upload';
 import EditFloorDialog from '@/components/floor/EditFloorDialog.vue';
 import loadImage from 'blueimp-load-image';
@@ -94,7 +95,24 @@ const createWrapper = (overrides = {}) => {
 };
 
 describe('フロアの編集', () => {
-  it('試用版だけで選択肢を表示し、未設定時は最新版を選ぶ', async () => {
+  it.each([
+    ['作成', null, 'latest'],
+    ['編集', existingFloor({ ui_channel: 'stable' }), 'stable'],
+  ])('%s時に画面の更新方針と各版の説明を表示する', async (_, propsFloor, selected) => {
+    const { t } = createApplicationI18n({ locale: 'ja' }).global;
+    const wrapper = createWrapper({ props: { propsFloor }, mocks: { $t: t } });
+    wrapper.vm.openedDialog();
+    await wrapper.setData({ edition: 'l4' });
+    const field = wrapper.get('[data-testid="floor-version"]');
+    expect(field.get('legend').text()).to.equal('画面の更新方針');
+    expect(field.findAll('label').map(label => label.text())).to.deep.equal([
+      '最新版（新しい機能をすぐに使える）',
+      '安定版（同じ操作方法で長く使える）',
+    ]);
+    expect(field.get('input:checked').element.value).to.equal(selected);
+  });
+
+  it('版別配信時だけ選択肢を表示し、未設定時は最新版を選ぶ', async () => {
     const wrapper = createWrapper();
     wrapper.vm.openedDialog();
     expect(wrapper.find('[data-testid="floor-version"]').exists()).to.equal(false);
