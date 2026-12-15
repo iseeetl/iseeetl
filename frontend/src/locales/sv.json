@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Filtrera efter rumsnamn",
   "floorVersion": {
-    "title": "Appversion",
+    "title": "Uppdateringar av gränssnittet",
     "latest": "Senaste versionen",
-    "stable": "Stabil version"
+    "stable": "Stabil version",
+    "latestOption": "Senaste versionen (använd nya funktioner direkt)",
+    "stableOption": "Stabil version (behåll välbekanta kontroller längre)"
   },
   "deviceSetup": {
     "title": "Hemskärm och aviseringar",

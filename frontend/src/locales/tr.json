@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Oda adına göre filtrele",
   "floorVersion": {
-    "title": "Uygulama sürümü",
+    "title": "Arayüz güncellemeleri",
     "latest": "En son sürüm",
-    "stable": "Kararlı sürüm"
+    "stable": "Kararlı sürüm",
+    "latestOption": "En son sürüm (yeni özellikleri hemen kullanın)",
+    "stableOption": "Kararlı sürüm (alıştığınız kontrolleri daha uzun süre kullanın)"
   },
   "deviceSetup": {
     "title": "Ana ekran ve bildirimler",

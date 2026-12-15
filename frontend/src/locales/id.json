@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Filter berdasarkan nama ruangan",
   "floorVersion": {
-    "title": "Versi aplikasi",
+    "title": "Pembaruan tampilan",
     "latest": "Versi terbaru",
-    "stable": "Versi stabil"
+    "stable": "Versi stabil",
+    "latestOption": "Versi terbaru (fitur baru bisa langsung digunakan)",
+    "stableOption": "Versi stabil (cara penggunaan tetap sama lebih lama)"
   },
   "deviceSetup": {
     "title": "Layar utama dan notifikasi",

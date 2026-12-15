@@ -29,6 +29,7 @@
         <h3 class="floor-edit-section__title">{{ $t('基本情報') }}</h3>
         <div class="edit-input-field">
           <UiField
+            class="floor-title-field"
             control-id="edit_floor_title"
             counter
             :label="`${$t('タイトル')} ${$t('必須')} ${$t('100文字まで')}`"
@@ -189,11 +190,11 @@
         <div class="floor-version__options">
           <label>
             <input type="radio" name="floor-version" v-model="channel" value="latest" :disabled="sending" />
-            {{ $t('floorVersion.latest') }}
+            {{ $t('floorVersion.latestOption') }}
           </label>
           <label>
             <input type="radio" name="floor-version" v-model="channel" value="stable" :disabled="sending" />
-            {{ $t('floorVersion.stable') }}
+            {{ $t('floorVersion.stableOption') }}
           </label>
         </div>
       </fieldset>
@@ -699,6 +700,14 @@ export default {
   }
 }
 
+/* Use the existing space below the title so a blur error cannot move the tapped option. */
+.floor-title-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(1.5em, auto);
+  line-height: 1.5;
+  margin-bottom: 0;
+}
 .floor-version {
   margin: 12px 8px 0;
   padding: 0;
@@ -712,17 +721,19 @@ export default {
 }
 .floor-version__options {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
+  flex-direction: column;
 }
 .floor-version__options label {
-  display: inline-flex;
+  text-wrap: balance;
+  display: flex;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 0.4rem;
   min-height: 44px;
   cursor: pointer;
 }
 .floor-version__options input {
+  flex-shrink: 0;
   margin: 0;
   width: 1.125rem;
   height: 1.125rem;

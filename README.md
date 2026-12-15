@@ -1,6 +1,6 @@
 # ISeeeTimeLine
 
-フロア管理者は「バージョン管理」で最新版と安定版を選べます。版番号はメニューの最下部に表示します。最新版には[ルーム名の絞り込み](frontend/src/views/README.md)があります。
+フロア管理者は「画面の更新方針」で最新版と安定版を選べます。版番号はメニューの最下部に表示します。最新版には[ルーム名の絞り込み](frontend/src/views/README.md)があります。
 
 本番の版別配信は [--edition 付きのビルド](frontend/scripts/README.md)、[ISEEETL_UI_ROOT の設定](backend/middlewares/README.md)、[activate-editions.js による切替と export-edition-assets.js による復旧準備](backend/scripts/README.md)を参照してください。更新前に [npm run test:editions](backend/tests/editions/README.md) で旧サーバーとの互換性を確認します。
 

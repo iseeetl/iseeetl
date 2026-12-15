@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "ルーム名で絞り込み",
   "floorVersion": {
-    "title": "バージョン管理",
+    "title": "画面の更新方針",
     "latest": "最新版",
-    "stable": "安定版"
+    "stable": "安定版",
+    "latestOption": "最新版（新しい機能をすぐに使える）",
+    "stableOption": "安定版（同じ操作方法で長く使える）"
   },
   "deviceSetup": {
     "title": "ホーム画面に追加・通知設定",

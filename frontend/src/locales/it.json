@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Filtra per nome della stanza",
   "floorVersion": {
-    "title": "Versione app",
+    "title": "Aggiornamenti dell’interfaccia",
     "latest": "Ultima versione",
-    "stable": "Versione stabile"
+    "stable": "Versione stabile",
+    "latestOption": "Ultima versione (usa subito le nuove funzioni)",
+    "stableOption": "Versione stabile (mantieni più a lungo i comandi abituali)"
   },
   "deviceSetup": {
     "title": "Schermata Home e notifiche",

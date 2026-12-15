@@ -5,7 +5,7 @@
 1. [ビルド](../../frontend/scripts/README.md)で版ごとの成果物を作る。[互換試験](../tests/editions/README.md)と公開前の監査を通す。
 2. 非公開ルートの `releases` に版番号別のディレクトリを配置する。検査前の転送は配信先の外で完了し、検証済みの内容だけを新しい名前で配置する。既存の版は上書きしない。公開資産に非公開の設定や添付を含めない。
 3. [切替コマンド](../scripts/README.md)で、配信対象を `channel-map.json` に反映する。運用担当とサーバーが同じ実行ユーザーで読み書きできるようにする。アプリが使う版のファイルは読み取り専用で保持する。
-4. フロア管理者は[バージョン管理](../../frontend/src/features/README.md)で最新版か安定版を選ぶ。全ルームが対象になる。[フロアの設定](../services/floor/README.md)と入室権限は独立している。
+4. フロア管理者は[画面の更新方針](../../frontend/src/features/README.md)で最新版か安定版を選ぶ。全ルームが対象になる。[フロアの設定](../services/floor/README.md)と入室権限は独立している。
 
 ```json
 {"latest":"l2","stable":"s2","pins":{"abcdef0123456789abcdef01":"s1"}}

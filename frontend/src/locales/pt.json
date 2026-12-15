@@ -1,9 +1,11 @@
 {
   "roomNameFilter": "Filtrar por nome da sala",
   "floorVersion": {
-    "title": "Versão do aplicativo",
+    "title": "Atualizações da interface",
     "latest": "Versão mais recente",
-    "stable": "Versão estável"
+    "stable": "Versão estável",
+    "latestOption": "Versão mais recente (use os novos recursos assim que forem lançados)",
+    "stableOption": "Versão estável (mantenha os controles habituais por mais tempo)"
   },
   "deviceSetup": {
     "title": "Tela inicial e notificações",
