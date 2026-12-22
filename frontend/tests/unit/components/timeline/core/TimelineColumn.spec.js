@@ -8,6 +8,7 @@ const COMPONENT_PATH = path.resolve(process.cwd(), 'src/components/timeline/core
 
 const createWrapper = (overrides = {}) =>
   shallowMount(TimelineColumn, {
+    provide: overrides.provide,
     stubs: {
       ReplyNotificationItem: true,
       ReactionNotificationItem: true,
@@ -47,6 +48,24 @@ const createWrapper = (overrides = {}) =>
   });
 
 describe('タイムラインのカラム', () => {
+  it('スマートフォンで通知から移動した列だけ末尾に投稿ボタン分の余白を確保する', async () => {
+    const wrapper = createWrapper({
+      props: { isMobile: true },
+      provide: { activityNavigationTarget: () => ({ columnIndex: 0, postId: 'post-1' }) },
+    });
+    const hasSpace = () => wrapper.get('.timeline-content').classes().includes('timeline-content--activity');
+    expect(hasSpace()).toBe(true);
+    expect(fs.readFileSync(COMPONENT_PATH, 'utf8')).toMatch(
+      /\.timeline-content--activity\s*\{[^}]*padding-block-end:\s*104px;/
+    );
+    await wrapper.setProps({ isMobile: false });
+    expect(hasSpace()).toBe(false);
+    await wrapper.setProps({ isMobile: true, index: 1 });
+    expect(hasSpace()).toBe(false);
+    expect(createWrapper({ props: { isMobile: true } }).get('.timeline-content').classes())
+      .not.toContain('timeline-content--activity');
+  });
+
   it('投稿編集の通知には投稿種別とタグIDだけを渡す', () => {
     const wrapper = createWrapper();
     const post = { _id: 'post-1' };

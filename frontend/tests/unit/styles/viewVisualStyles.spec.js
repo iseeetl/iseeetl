@@ -199,6 +199,15 @@ describe('画面ごとの表示スタイル', () => {
     expect(tabsStyle).to.not.include('.tab-item-non-active .ui-icon {');
   });
 
+  it('新着の印はアクティビティボタンの右上を基準に配置する', () => {
+    const file = path.join(SRC_ROOT, 'components', 'timeline', 'activity', 'ActivityButton.vue');
+    const style = readScopedStyle(file);
+
+    expect(readSource(file)).to.match(/<UiButton\b[^>]*class="activity-button"/);
+    expect(style).to.match(/\.activity-button\s*\{[^}]*position:\s*relative;/);
+    expect(style).to.match(/\.activity-dot\s*\{[^}]*position:\s*absolute;/);
+  });
+
   it('スマートフォン投稿ボタン内のアイコンと文言を縦中央に揃える', () => {
     const mobileButtonStyle = readScopedStyle(TIMELINE_MOBILE_BUTTONS_PATH);
 

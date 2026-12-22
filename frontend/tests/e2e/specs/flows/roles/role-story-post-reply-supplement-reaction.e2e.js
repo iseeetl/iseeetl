@@ -8,6 +8,7 @@ const {
   clickExactRoomDialogSubmit,
 } = require('../../helpers/role-helpers');
 const { logoutIfPossible } = require('../../helpers/guest-helpers');
+const { timelineAccount, toggleReactionByXpath } = require('../../helpers/timeline-helpers');
 const { clickSingleVisible, clickSingleVisibleAfterExactControls } = require('../../helpers/dialog-focus');
 
 const DIALOG_CLOSE_TIMEOUT_MS = 15000;
@@ -351,7 +352,7 @@ const findRoomIdByTitle = (browser, title, onFound) => {
 
 const ensureStoryFloorRoom = (browser, credentials, floorTitle, roomTitle) => {
   openLogin(browser);
-  loginByForm(browser, { mail: credentials.mail, password: credentials.password });
+  loginByForm(browser, credentials);
   waitForUserRole(browser, 'Editor');
   openFloorList(browser);
   createFloor(browser, floorTitle);
@@ -547,13 +548,24 @@ const editPostByXpath = (browser, postXpath, nextText) => {
   waitForDialogToClose(browser, '[data-testid="dialog-edit-post"]', '投稿を編集');
 };
 
-const deletePostByXpath = (browser, postXpath) => {
+const openDeleteDialog = (browser, itemXpath, kind) => {
+  const deleteButton = `${itemXpath}//button[@data-testid='timeline-${kind}-delete-button']`;
+  const menu = `${deleteButton}/ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' action-disclosure ')][1]`;
+  const moreButton = `${menu}//button[@aria-label='その他']`;
   browser
     .useXpath()
-    .waitForElementVisible(postXpath, 10000)
-    .click(`${postXpath}//button[@data-testid='timeline-post-delete-button']`)
+    .waitForElementVisible(itemXpath, 10000)
+    .waitForElementVisible(`${moreButton}[@aria-expanded='false']`, 10000)
+    .click(moreButton)
+    .waitForElementVisible(`${moreButton}[@aria-expanded='true']`, 10000)
+    .waitForElementVisible(deleteButton, 10000)
+    .click(deleteButton)
     .useCss()
-    .waitForElementVisible('[data-testid="dialog-delete-post"]', 10000);
+    .waitForElementVisible(`[data-testid="dialog-delete-${kind}"]`, 10000);
+};
+
+const deletePostByXpath = (browser, postXpath) => {
+  openDeleteDialog(browser, postXpath, 'post');
   confirmTimelineDelete(browser, {
     anchorSelector: '#delete_post_dialog_title',
     submitSelector: '[data-testid="dialog-delete-post-confirm"]',
@@ -583,12 +595,7 @@ const editReplyByXpath = (browser, replyXpath, nextText) => {
 };
 
 const deleteReplyByXpath = (browser, replyXpath) => {
-  browser
-    .useXpath()
-    .waitForElementVisible(replyXpath, 10000)
-    .click(`${replyXpath}//button[@data-testid='timeline-reply-delete-button']`)
-    .useCss()
-    .waitForElementVisible('[data-testid="dialog-delete-reply"]', 10000);
+  openDeleteDialog(browser, replyXpath, 'reply');
   confirmTimelineDelete(browser, {
     anchorSelector: '#delete_reply_dialog_title',
     submitSelector: '[data-testid="dialog-delete-reply-confirm"]',
@@ -858,60 +865,27 @@ const waitForReactionCountByXpath = (browser, xpath, expected, label, attempt = 
   );
 };
 
-const toggleReactionByExistingByXpath = (browser, xpath, reactionName, label) => {
-  browser.execute(
-    function (payload) {
-      const { expr, name } = payload;
-      const result = document.evaluate(expr, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
-      if (result.snapshotLength !== 1) {
-        return { clicked: false, reason: `item-count:${result.snapshotLength}` };
-      }
-      const item = result.snapshotItem(0);
-      const buttons = Array.from(item.querySelectorAll('.reaction-item .reaction-button button')).filter((button) => {
-        if (button.disabled || button.getAttribute('aria-disabled') === 'true') return false;
-        if (!(button.offsetParent || button.getClientRects().length)) return false;
-        const image = button.querySelector('img.emoji-icon');
-        return image && image.getAttribute('alt') === name;
-      });
-      if (buttons.length !== 1) {
-        return { clicked: false, reason: `reaction-button-count:${buttons.length}` };
-      }
-      buttons[0].click();
-      return { clicked: true };
-    },
-    [{ expr: xpath, name: reactionName }],
-    (result) => {
-      const clicked = result && result.value ? result.value.clicked : false;
-      if (!clicked) {
-        const reason = result && result.value ? result.value.reason : 'unknown';
-        browser.assert.ok(false, `リアクションの切り替えをクリックできませんでした${label ? ` (${label})` : ''}: ${reason}`);
-      }
-    }
-  );
-};
-
 const addAndRemoveReaction = (browser, xpath, label) => {
   const reactionName = 'いいね';
+  waitForXpathVisible(browser, xpath, `${label}の対象`);
   openReactionPickerByXpath(browser, xpath, label);
   clickNamedReaction(browser, reactionName, label);
   confirmGuestRulesIfVisible(browser);
   waitForReactionCountByXpath(browser, xpath, 1, `${label}の追加`);
-  toggleReactionByExistingByXpath(browser, xpath, reactionName, label);
+  toggleReactionByXpath(browser, xpath, reactionName, label);
   waitForReactionCountByXpath(browser, xpath, 0, `${label}の削除`);
 };
 
 module.exports = {
   'フロア編集ユーザ・一般ユーザ・ゲストが投稿・返信・付加情報・リアクションを利用できる': (browser) => {
-    const editorMail = requireEnv('E2E_FLOOR_EDITOR_MAIL');
-    const editorPassword = requireEnv('E2E_FLOOR_EDITOR_PASSWORD');
-    const userMail = requireEnv('E2E_USER_MAIL');
-    const userPassword = requireEnv('E2E_USER_PASSWORD');
+    const editor = timelineAccount(requireEnv('E2E_FLOOR_EDITOR_MAIL'), requireEnv('E2E_FLOOR_EDITOR_PASSWORD'));
+    const user = timelineAccount(requireEnv('E2E_USER_MAIL'), requireEnv('E2E_USER_PASSWORD'));
 
     const stamp = String(Date.now()).slice(-6);
     const floorTitle = `E2E Role Story ${stamp}`;
     const roomTitle = `E2E Role Room ${stamp}`;
     const tagName = `E2E Tag ${stamp}`;
-    ensureStoryFloorRoom(browser, { mail: editorMail, password: editorPassword }, floorTitle, roomTitle);
+    ensureStoryFloorRoom(browser, editor, floorTitle, roomTitle);
 
     browser.perform(() => {
       const ids = browser.globals.roleStoryIds || {};
@@ -924,8 +898,7 @@ module.exports = {
       createRoomTag(browser, ids.floorId, ids.roomId, tagName);
 
       loginToTimeline(browser, {
-        mail: editorMail,
-        password: editorPassword,
+        ...editor,
         floorId: ids.floorId,
         roomId: ids.roomId,
         waitForConnected: false,
@@ -1009,8 +982,7 @@ module.exports = {
       logoutIfPossible(browser);
 
       loginToTimeline(browser, {
-        mail: userMail,
-        password: userPassword,
+        ...user,
         floorId: ids.floorId,
         roomId: ids.roomId,
         waitForConnected: false,
@@ -1128,8 +1100,7 @@ module.exports = {
       logoutIfPossible(browser);
 
       loginToTimeline(browser, {
-        mail: editorMail,
-        password: editorPassword,
+        ...editor,
         floorId: ids.floorId,
         roomId: ids.roomId,
         waitForConnected: false,

@@ -42,7 +42,11 @@ const assertFilterDialogRadioGroups = (browser) => {
     (result) => {
       const state = result && result.value ? result.value : { dialogFound: false, groups: [] };
       browser.assert.ok(state.dialogFound, '意味構造の検証用にフィルタダイアログを表示しました。');
-      browser.assert.equal(state.groups.length, 4, 'フィルタダイアログに名前付きのラジオボタングループが4件あります。');
+      browser.assert.deepEqual(
+        state.groups.map((group) => group.name).sort(),
+        ['name_logical_operator', 'tag_search_operator', 'filter_mode', 'show_range', 'postTagMode'].sort(),
+        'キーワード・タグ・表示対象・関連投稿・投稿開始時のタグに各1組のラジオボタンがあります。'
+      );
       browser.assert.ok(
         state.groups.every((group) => group.memberCount >= 2 && group.fieldsetCount === 1 && !!group.legend),
         `各フィルタのラジオボタングループにfieldsetとlegendが1件ずつあります: ${JSON.stringify(state.groups)}`

@@ -102,7 +102,12 @@
         </UiTooltip>
       </div>
 
-      <div class="timeline-content" :data-column-index="index" :aria-busy="filter._sending ? 'true' : 'false'">
+      <div
+        class="timeline-content"
+        :class="{ 'timeline-content--activity': isMobile && activityTarget }"
+        :data-column-index="index"
+        :aria-busy="filter._sending ? 'true' : 'false'"
+      >
         <div
           v-if="showEmptyMessage && filter._loaded && !filter._sending"
           class="timeline-empty-message"
@@ -900,6 +905,10 @@ export default {
   overflow-x: hidden;
   overflow-y: scroll;
   position: relative;
+}
+.timeline-content--activity {
+  /* 末尾の投稿も「流す」「投稿」の上まで動かせるよう、下端から52pxとボタン36px、上下8pxずつを空ける。 */
+  padding-block-end: 104px;
 }
 .filter-title {
   display: flex;

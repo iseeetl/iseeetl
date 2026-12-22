@@ -46,6 +46,7 @@ Node.js、npm、MongoDB、FFmpeg／ffprobeを使用します。バージョン�
 - [投稿のリンクをコピーして開く](docs/spec/frontend/screens/TimeLinePostDetail.md)
 - [仕様](docs/spec/README.md)
 - [テスト・検証手順](docs/testing/README.md)
+  - [フィルター、リアクション、権限別操作のE2Eテスト](frontend/tests/e2e/specs/helpers/README.md)
 
 文書全体の一覧は[製品ドキュメント](docs/README.md)を参照してください。
 
