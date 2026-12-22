@@ -20,6 +20,8 @@ const {
 const { clickRoomAction } = require('./invite-ui-helpers');
 const { clickSingleVisibleAfterExactControls } = require('./dialog-focus');
 
+const timelineAccount = (mail, password) => ({ mail, password });
+
 const waitForTimelineRoute = (browser, floorId, roomId, attempt = 0) => {
   const maxAttempts = 40;
   const expectedPath = `/floor/${floorId}/room/${roomId}`;
@@ -220,7 +222,7 @@ const prepareTimelineRoom = (
     roomTitle,
   };
 
-  loginByForm(browser, { mail: editorMail, password: editorPassword });
+  loginByForm(browser, timelineAccount(editorMail, editorPassword));
   closeSoundCautionIfVisible(browser);
   browser.waitForElementVisible('[data-testid="app-menu-button"]', 10000);
   waitForUserRole(browser, 'Editor');
@@ -264,8 +266,7 @@ const prepareTimelineRoom = (
     logoutIfPossible(browser);
     if (loginEntry === 'room-context-menu') {
       loginToTimelineThroughRoomContextMenu(browser, {
-        mail: userMail,
-        password: userPassword,
+        ...timelineAccount(userMail, userPassword),
         floorId: state.floorId,
         roomId: state.roomId,
         floorTitle,
@@ -274,8 +275,7 @@ const prepareTimelineRoom = (
       return;
     }
     loginToTimeline(browser, {
-      mail: userMail,
-      password: userPassword,
+      ...timelineAccount(userMail, userPassword),
       floorId: state.floorId,
       roomId: state.roomId,
       waitForConnected: false,
@@ -306,7 +306,7 @@ const prepareFloorRoom = (
     roomTitle,
   };
 
-  loginByForm(browser, { mail: editorMail, password: editorPassword });
+  loginByForm(browser, timelineAccount(editorMail, editorPassword));
   closeSoundCautionIfVisible(browser);
   browser.waitForElementVisible('[data-testid="app-menu-button"]', 10000);
   waitForUserRole(browser, 'Editor');
@@ -351,7 +351,7 @@ const deleteTimelineRoomThroughUi = (browser, { editorMail, editorPassword, stat
       return;
     }
 
-    loginByForm(browser, { mail: editorMail, password: editorPassword });
+    loginByForm(browser, timelineAccount(editorMail, editorPassword));
     closeSoundCautionIfVisible(browser);
     browser.waitForElementVisible('[data-testid="app-menu-button"]', 10000);
     waitForUserRole(browser, 'Editor');
@@ -452,20 +452,27 @@ const waitForReactionCount = (browser, text, expected, label, attempt = 0) => {
   );
 };
 
-const toggleReactionByExisting = (browser, text) => {
+const toggleReactionByXpath = (browser, xpath, reactionName, label) => {
   browser.execute(
-    function (targetText) {
-      const xpath = `//article[.//div[contains(@class,'text') and contains(., "${targetText}")]]`;
-      const result = document.evaluate(xpath, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+    function (payload) {
+      const { expr, name } = payload;
+      const result = document.evaluate(expr, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
       if (result.snapshotLength !== 1) {
-        return { clicked: false, reason: `post-count:${result.snapshotLength}` };
+        return { clicked: false, reason: `item-count:${result.snapshotLength}` };
       }
-      const post = result.snapshotItem(0);
-      const buttons = Array.from(post.querySelectorAll('.reaction-item .reaction-button button')).filter((button) => {
+      const item = result.snapshotItem(0);
+      const buttons = Array.from(item.querySelectorAll('.reaction-item .reaction-button button')).filter((button) => {
         if (button.disabled || button.getAttribute('aria-disabled') === 'true') return false;
         if (!(button.offsetParent || button.getClientRects().length)) return false;
         const image = button.querySelector('img.emoji-icon');
-        return image && image.getAttribute('alt') === 'いいね';
+        const count = button.querySelector('.reaction-count');
+        return (
+          button.getAttribute('aria-label') === `1件の${name}があります` &&
+          button.getAttribute('aria-pressed') === 'true' &&
+          count?.textContent.trim() === '1' &&
+          image?.getAttribute('alt') === '' &&
+          image.getAttribute('aria-hidden') === 'true'
+        );
       });
       if (buttons.length !== 1) {
         return { clicked: false, reason: `reaction-button-count:${buttons.length}` };
@@ -473,15 +480,19 @@ const toggleReactionByExisting = (browser, text) => {
       buttons[0].click();
       return { clicked: true };
     },
-    [text],
+    [{ expr: xpath, name: reactionName }],
     (result) => {
       const clicked = result && result.value ? result.value.clicked : false;
       if (!clicked) {
         const reason = result && result.value ? result.value.reason : 'unknown';
-        browser.assert.ok(false, `リアクションの切り替えをクリックできませんでした: ${reason}`);
+        browser.assert.ok(false, `リアクションの切り替えをクリックできませんでした${label ? ` (${label})` : ''}: ${reason}`);
       }
     }
   );
+};
+
+const toggleReactionByExisting = (browser, text) => {
+  toggleReactionByXpath(browser, buildPostXpath(text), 'いいね');
 };
 
 const resolvePostId = (browser, text, callback) => {
@@ -562,6 +573,7 @@ const waitForFocusPost = (browser, postId, expectedPath, attempt = 0) => {
 };
 
 module.exports = {
+  timelineAccount,
   prepareTimelineRoom,
   prepareFloorRoom,
   deleteTimelineRoomThroughUi,
@@ -573,6 +585,7 @@ module.exports = {
   waitForPostVisibleByText,
   waitForReactionCount,
   toggleReactionByExisting,
+  toggleReactionByXpath,
   resolvePostId,
   openPostDetail,
   waitForFocusPost,
